@@ -283,7 +283,7 @@ fn insert_text(text: &str) {
 fn delete_last_inserted() {
     let last = state().lock().unwrap().last_inserted.clone();
     if last.is_empty() {
-        balloon("KothaType", "মোছার মতো কিছু নেই");
+        balloon("KothaType", "Mochar moto kichu nei");
         return;
     }
     // +1 for the trailing space added when it was inserted.
@@ -304,9 +304,9 @@ fn copy_last() {
         }
     };
     if text.is_empty() {
-        balloon("KothaType", "কপি করার মতো কিছু নেই");
+        balloon("KothaType", "Copy korar moto kichu nei");
     } else if set_clipboard_text(&text) {
-        balloon("KothaType", &format!("📋 কপি হয়েছে: {}", text));
+        balloon("KothaType", &format!("📋 Copy hoyeche: {}", text));
     }
 }
 
@@ -335,7 +335,7 @@ fn dictate_once() {
         s.stop_flag.clone()
     };
     beep();
-    set_tooltip("🔴 শুনছি… Listening… (Ctrl+Alt+Space: থামুন)", true);
+    set_tooltip("🔴 Shunchi… Listening… (Ctrl+Alt+Space: Thamun)", true);
 
     let finish = |status: &str| {
         state().lock().unwrap().listening = false;
@@ -348,15 +348,15 @@ fn dictate_once() {
 
     // First run: download the whisper model with progress in tooltip.
     if !recognizer::model_ready() {
-        set_tooltip("⬇ Speech model download হচ্ছে… 0%", true);
+        set_tooltip("⬇ Speech model download hocche… 0%", true);
         let progress = |pct: u32| {
-            set_tooltip(&format!("⬇ Speech model download হচ্ছে… {}%", pct), true);
+            set_tooltip(&format!("⬇ Speech model download hocche… {}%", pct), true);
         };
         if let Err(e) = recognizer::ensure_model(&progress) {
             finish(&e);
             return;
         }
-        set_tooltip("🔴 শুনছি… Listening…", true);
+        set_tooltip("🔴 Shunchi… Listening…", true);
     }
 
     let samples = match audio::record::record_phrase(&stop_flag) {
@@ -367,10 +367,10 @@ fn dictate_once() {
         }
     };
     if !audio::has_speech(&samples) {
-        finish("কিছু শোনা যায়নি, আবার চেষ্টা করুন");
+        finish("Kichu shona jayni, abar chesta korun");
         return;
     }
-    set_tooltip("⏳ লেখা হচ্ছে… Transcribing…", true);
+    set_tooltip("⏳ Lekha hocche… Transcribing…", true);
     let (mode, settings, translate_mode) = {
         let s = state().lock().unwrap();
         (s.language, s.settings.clone(), s.translate)
@@ -404,8 +404,8 @@ fn dictate_once() {
         }
         Action::OpenApp(app) => {
             match crate::launcher::launch::launch_app_by_voice(&app) {
-                Some(label) => finish(&format!("🚀 {} খোলা হয়েছে", label)),
-                None => finish(&format!("'{}' app-টা পাওয়া যায়নি", app)),
+                Some(label) => finish(&format!("🚀 {} khola hoyeche", label)),
+                None => finish(&format!("'{}' app-ta pawa jayni", app)),
             }
         }
         Action::Nothing(message) => finish(&message),
@@ -426,7 +426,7 @@ fn handle_command(command: VoiceCommand) {
                 let settings = s.settings.clone();
                 s.store.save(&settings);
             }
-            balloon("KothaType", &format!("🌐 Translator চালু: {}", s.translate.label()));
+            balloon("KothaType", &format!("🌐 Translator chalu: {}", s.translate.label()));
         }
         VoiceCommand::TranslateOff => {
             let mut s = state().lock().unwrap();
@@ -434,7 +434,7 @@ fn handle_command(command: VoiceCommand) {
             s.settings.translator_default = "off".to_string();
             let settings = s.settings.clone();
             s.store.save(&settings);
-            balloon("KothaType", "🌐 Translator বন্ধ — যা বলবেন, হুবহু তাই লেখা হবে");
+            balloon("KothaType", "🌐 Translator bondho — ja bolben, hubohu tai lekha hobe");
         }
     }
 }
@@ -446,7 +446,7 @@ fn check_update(manual: bool) {
         UpdateCheck::Update(info) => {
             balloon(
                 "KothaType update",
-                &format!("⬇ নতুন update v{} download হচ্ছে…", info.version),
+                &format!("⬇ Notun update v{} download hocche…", info.version),
             );
             let dir = std::env::temp_dir().join("kothatype-update");
             match updater::download_update(&info, &dir) {
@@ -457,7 +457,7 @@ fn check_update(manual: bool) {
                     balloon(
                         "KothaType update",
                         &format!(
-                            "⬇ Update v{} download হয়ে গেছে। Tray menu থেকে install করুন, বা Quit করলেই install হবে।",
+                            "⬇ Update v{} download hoye geche. Tray menu theke install korun, ba Quit korlei install hobe.",
                             info.version
                         ),
                     );
@@ -469,13 +469,13 @@ fn check_update(manual: bool) {
             if manual {
                 balloon(
                     "KothaType update",
-                    &format!("সবশেষ version-ই আছে (v{})।", updater::VERSION),
+                    &format!("Sobshesh version-i ache (v{}).", updater::VERSION),
                 );
             }
         }
         UpdateCheck::NoRelease => {
             if manual {
-                balloon("KothaType update", "এখনো কোনো release প্রকাশ হয়নি।");
+                balloon("KothaType update", "Ekhono kono release prokash hoyni.");
             }
         }
         UpdateCheck::Error(e) => {
@@ -494,7 +494,7 @@ fn install_downloaded_update() {
         } else {
             balloon(
                 "KothaType update",
-                "Dev build-এ update install হয় না; অফিসিয়াল EXE ব্যবহার করুন।",
+                "Dev build-e update install hoy na; official EXE bebohar korun.",
             );
         }
     }
@@ -547,12 +547,12 @@ fn show_menu() {
             MF_STRING.0,
             ID_DICTATE,
             if listening {
-                "⏹ থামুন / Stop dictation"
+                "⏹ Thamun / Stop dictation"
             } else {
                 "🎤 Bolun / Start dictation (Ctrl+Alt+Space)"
             },
         );
-        append(menu, MF_STRING.0, ID_COPY_LAST, "📋 শেষটা কপি / Copy last (Ctrl+Alt+C)");
+        append(menu, MF_STRING.0, ID_COPY_LAST, "📋 Sheshta copy / Copy last (Ctrl+Alt+C)");
         append(menu, MF_SEPARATOR.0, 0, "");
 
         if let Ok(sub) = CreatePopupMenu() {
@@ -577,24 +577,24 @@ fn show_menu() {
                 let flags = MF_STRING.0 | if translate == mode { MF_CHECKED.0 } else { 0 };
                 append(sub, flags, id, mode.label());
             }
-            append(menu, MF_POPUP.0, sub.0 as usize, "🌐 Translator (আলাদা mode)");
+            append(menu, MF_POPUP.0, sub.0 as usize, "🌐 Translator (alada mode)");
         }
         if let Ok(sub) = CreatePopupMenu() {
             let check = |on: bool| MF_STRING.0 | if on { MF_CHECKED.0 } else { 0 };
             append(sub, check(settings.auto_update), ID_SET_AUTO_UPDATE, "Auto-update check");
-            append(sub, check(settings.history_enabled), ID_SET_HISTORY, "History রাখুন / Keep history");
-            append(sub, check(settings.spoken_punctuation), ID_SET_PUNCT, "Spoken punctuation (কমা, দাঁড়ি)");
+            append(sub, check(settings.history_enabled), ID_SET_HISTORY, "History rakhun / Keep history");
+            append(sub, check(settings.spoken_punctuation), ID_SET_PUNCT, "Spoken punctuation (koma, dari)");
             append(sub, check(settings.auto_capitalization), ID_SET_CAPS, "Auto-capitalization");
             append(sub, check(settings.start_hidden), ID_SET_START_HIDDEN, "Start hidden in tray");
-            append(sub, check(settings.sound_feedback), ID_SET_SOUND, "Sound feedback / শব্দ");
+            append(sub, check(settings.sound_feedback), ID_SET_SOUND, "Sound feedback / shobdo");
             append(
                 sub,
                 MF_STRING.0,
                 ID_SET_THEME,
-                &format!("Theme: {} (বদলাতে চাপ দিন)", settings.theme),
+                &format!("Theme: {} (bodlate chap din)", settings.theme),
             );
             append(sub, MF_SEPARATOR.0, 0, "");
-            append(sub, MF_STRING.0, ID_CLEAR_HISTORY, "🗑 History মুছুন / Clear history");
+            append(sub, MF_STRING.0, ID_CLEAR_HISTORY, "🗑 History muchun / Clear history");
             append(menu, MF_POPUP.0, sub.0 as usize, "⚙ Settings / Settings");
         }
         append(menu, MF_SEPARATOR.0, 0, "");
@@ -604,11 +604,11 @@ fn show_menu() {
                 menu,
                 MF_STRING.0,
                 ID_UPDATE_INSTALL,
-                &format!("⬇ Update install করো (v{})", update_version),
+                &format!("⬇ Update install koro (v{})", update_version),
             );
         }
         append(menu, MF_STRING.0, ID_ABOUT, "ℹ About — Developer: surjolive");
-        append(menu, MF_STRING.0, ID_QUIT, "Quit / বন্ধ করুন");
+        append(menu, MF_STRING.0, ID_QUIT, "Quit / Bondho korun");
 
         let mut point = POINT::default();
         let _ = GetCursorPos(&mut point);
@@ -719,7 +719,7 @@ fn handle_menu_command(id: usize) {
             s.history.clear();
             drop(s);
             state().lock().unwrap().last_inserted.clear();
-            balloon("KothaType", "🗑 History মুছে ফেলা হয়েছে");
+            balloon("KothaType", "🗑 History muche fela hoyeche");
         }
         ID_UPDATE_CHECK => check_update(true),
         ID_UPDATE_INSTALL => install_downloaded_update(),
