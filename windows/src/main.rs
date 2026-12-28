@@ -1,5 +1,6 @@
 //! KothaType (Rust) entry point. Developer: surjolive
 //! (https://github.com/surjolive)
+#![cfg_attr(windows, windows_subsystem = "windows")]
 
 #[cfg(windows)]
 fn main() {
