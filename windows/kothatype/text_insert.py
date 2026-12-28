@@ -15,9 +15,15 @@ def apply_spoken_punctuation(text: str) -> str:
         text = re.sub(pattern, symbol, text, flags=re.IGNORECASE)
     return text
 
-def normalize_text(text: str) -> str:
-    """Clean a recognizer result before inserting it."""
-    text = apply_spoken_punctuation(text or "")
+def normalize_text(text: str, spoken_punctuation: bool = True) -> str:
+    """Clean a recognizer result before inserting it.
+
+    With ``spoken_punctuation`` off (Settings), words like "comma" /
+    "দাঁড়ি" are kept as literal words instead of becoming symbols.
+    """
+    text = text or ""
+    if spoken_punctuation:
+        text = apply_spoken_punctuation(text)
     text = re.sub(r"[ \t]+", " ", text)
     text = re.sub(r" +([,.!?।])", r"\1", text)      # no space before punctuation
     text = re.sub(r"\n +", "\n", text)
@@ -72,19 +78,22 @@ def parse_voice_command(text: str) -> str | None:
     cleaned = re.sub(r"\s+", " ", cleaned)
     return _COMMANDS.get(cleaned)
 
-def cleanup_text(text: str) -> str:
+def cleanup_text(text: str, spoken_punctuation: bool = True,
+                 auto_capitalization: bool = True) -> str:
     """Auto-capitalization + tidy spacing for dictated text.
 
     Capitalizes the first letter of each English sentence and the pronoun
-    "I". Bangla has no letter case, so Bangla text passes through apart
-    from spacing fixes. Never adds punctuation the user did not say.
+    "I" (unless ``auto_capitalization`` is off in Settings). Bangla has
+    no letter case, so Bangla text passes through apart from spacing
+    fixes. Never adds punctuation the user did not say.
     """
-    text = normalize_text(text)
+    text = normalize_text(text, spoken_punctuation=spoken_punctuation)
     if not text:
         return text
-    text = re.sub(r"\bi\b", "I", text)
-    text = re.sub(r"(^|[.!?।]\s+|\n\s*)([a-z])",
-                  lambda m: m.group(1) + m.group(2).upper(), text)
+    if auto_capitalization:
+        text = re.sub(r"\bi\b", "I", text)
+        text = re.sub(r"(^|[.!?।]\s+|\n\s*)([a-z])",
+                      lambda m: m.group(1) + m.group(2).upper(), text)
     text = re.sub(r" +([,.!?।])", r"\1", text)
     text = re.sub(r"([,.!?।])(?=[A-Za-z\u0980-\u09FF])", r"\1 ", text)
     return text.strip()

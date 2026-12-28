@@ -14,7 +14,7 @@ balloon instead of a popup window.
 ## Background / tray behavior
 - Starts hidden in the tray by default. **Right-click the tray icon**
   for the menu: Start/Stop dictation, language, 🌐 Translator, copy
-  last, Show/Hide window, Quit. **Double-click** the icon to show the
+  last, ⚙ Settings, Show/Hide window, Quit. **Double-click** the icon to show the
   floating window.
 - Hotkeys work while hidden: **Ctrl+Alt+Space** dictate,
   **Ctrl+Alt+C** copy last.
@@ -43,6 +43,37 @@ balloon instead of a popup window.
 বাংলায়: নতুন version প্রকাশ হলেই PC-র app নিজে নিজে download করে
 নেবে; tray menu থেকে install চাপ দিলে, অথবা Quit করলেই, automatic
 update হয়ে নতুন version চালু হয়ে যাবে।
+
+## ⚙ Settings / সেটিংস
+Open with the **⚙ Settings / সেটিংস** button in the floating window or
+**⚙ Settings** in the tray menu. Every change saves immediately to
+`%APPDATA%\KothaType\settings.json` and applies without restarting
+(start-hidden applies from the next launch; `--show` always overrides
+it). Settings:
+
+- **Default language / ডিফল্ট ভাষা:** বাংলা / English / Auto — the
+  language dictation starts in (cycling the language button/tray menu
+  also updates this default).
+- **🌐 Translator default:** Off (default — exactly what you say,
+  never translated) / বাংলা→English / English→বাংলা / Auto ⇄.
+- **🔄 Auto-update check:** on/off. Off = no startup check against
+  GitHub Releases (tray **🔄 Update check** still works manually).
+- **🙈 Start hidden in tray:** on (default) = background only, no
+  window at startup; off = floating window shows at startup.
+- **🔔 Sound feedback beep:** short beep when listening starts/stops.
+- **Spoken punctuation:** "comma / দাঁড়ি" → `, ।` on/off (off keeps
+  them as literal words).
+- **Auto-capitalization:** English sentence starts and "I" on/off.
+- **History:** keep the last 20 dictations locally on/off, plus
+  **🗑 Clear history** to wipe them now.
+- **Theme / থিম:** ☀ Light / 🌙 Dark floating window.
+- **Hotkeys (fixed):** Ctrl+Alt+Space dictate, Ctrl+Alt+C copy last.
+
+বাংলায়: ⚙ Settings বাটন বা tray menu থেকে সব setting বদলানো যাবে —
+ভাষা, translator, auto-update, history, punctuation, capitalization,
+tray-তে লুকিয়ে start, beep শব্দ আর light/dark theme। বদলালেই
+সঙ্গে সঙ্গে save হয়ে যাবে, restart লাগবে না (শুধু start-hidden পরের
+launch থেকে কাজ করবে)।
 
 ## Install (from source)
 1. Install Python 3.11+ from python.org (tick "Add to PATH").

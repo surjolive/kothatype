@@ -398,3 +398,213 @@ class UpdaterTests(unittest.TestCase):
         # Quit with a pending update in dev mode just quits.
         app.quit()
         self.assertIn(("destroy",), app.root.calls)
+
+from kothatype.settings import Settings, SettingsStore
+from kothatype.tray import CMD_SETTINGS
+
+class SettingsStoreTests(unittest.TestCase):
+    def test_defaults(self):
+        s = Settings()
+        self.assertEqual(s.default_language, "auto")
+        self.assertEqual(s.translator_default, "off")  # dictation first
+        self.assertTrue(s.auto_update)
+        self.assertTrue(s.history_enabled)
+        self.assertTrue(s.spoken_punctuation)
+        self.assertTrue(s.auto_capitalization)
+        self.assertTrue(s.start_hidden)
+        self.assertFalse(s.sound_feedback)
+        self.assertEqual(s.theme, "light")
+
+    def test_save_load_roundtrip(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            store = SettingsStore(path=Path(tmp) / "KothaType" / "settings.json")
+            self.assertEqual(store.load(), Settings())  # missing -> defaults
+            changed = Settings(default_language="bn-BD",
+                               translator_default="bn-en", auto_update=False,
+                               history_enabled=False, spoken_punctuation=False,
+                               auto_capitalization=False, start_hidden=False,
+                               sound_feedback=True, theme="dark")
+            self.assertTrue(store.save(changed))
+            self.assertEqual(store.load(), changed)
+            on_disk = json.loads(store.path.read_text(encoding="utf-8"))
+            self.assertEqual(on_disk["theme"], "dark")
+            self.assertEqual(on_disk["default_language"], "bn-BD")
+
+    def test_corrupt_and_invalid_fall_back(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "settings.json"
+            store = SettingsStore(path=path)
+            path.write_text("{not json!!", encoding="utf-8")
+            self.assertEqual(store.load(), Settings())
+            path.write_text(json.dumps({
+                "default_language": "xx", "theme": "neon",
+                "auto_update": "yes", "sound_feedback": True,
+                "unknown_key": 123}), encoding="utf-8")
+            loaded = store.load()
+            self.assertEqual(loaded.default_language, "auto")   # invalid
+            self.assertEqual(loaded.theme, "light")             # invalid
+            self.assertTrue(loaded.auto_update)                 # not a bool
+            self.assertTrue(loaded.sound_feedback)              # valid kept
+
+    def test_updated_ignores_unknown_and_invalid(self):
+        s = Settings().updated(theme="dark", nope=1, auto_update="x")
+        self.assertEqual(s.theme, "dark")
+        self.assertTrue(s.auto_update)
+        self.assertFalse(hasattr(s, "nope"))
+
+class SettingsEffectTests(unittest.TestCase):
+    def test_cleanup_toggles(self):
+        self.assertEqual(cleanup_text("hello comma world full stop"),
+                         "Hello, world.")
+        self.assertEqual(
+            cleanup_text("hello comma world", spoken_punctuation=False),
+            "Hello comma world")
+        self.assertEqual(
+            cleanup_text("hello world. i am fine",
+                         auto_capitalization=False),
+            "hello world. i am fine")
+        self.assertEqual(cleanup_text("আমি ভালো আছি দাঁড়ি",
+                                      spoken_punctuation=False),
+                         "আমি ভালো আছি দাঁড়ি")
+
+    def test_tray_menu_has_settings(self):
+        items = dict((c, l) for c, l in TrayState().menu_items() if c)
+        self.assertIn("Settings", items[CMD_SETTINGS])
+        self.assertEqual(COMMAND_CALLBACKS[CMD_SETTINGS], "open_settings")
+
+class _FakeVar:
+    def __init__(self, value=None): self._value = value
+    def get(self): return self._value
+    def set(self, value): self._value = value
+
+class SettingsAppTests(unittest.TestCase):
+    """Settings applied in the app, tkinter/keyboard/tray mocked."""
+    def _make_app(self, settings=None, start_hidden=None, auto_update=True):
+        import types
+        from unittest import mock
+        fake_tk = types.SimpleNamespace(
+            Tk=_FakeWidget, Toplevel=_FakeWidget, Button=_FakeWidget,
+            Label=_FakeWidget, Frame=_FakeWidget,
+            Checkbutton=_FakeWidget, Radiobutton=_FakeWidget,
+            StringVar=_FakeVar, BooleanVar=_FakeVar)
+        fake_keyboard = types.SimpleNamespace(
+            add_hotkey=mock.Mock(), unhook_all_hotkeys=mock.Mock())
+        fake_tray = mock.Mock()
+        fake_tray.start.return_value = True
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        store = SettingsStore(path=Path(tmp.name) / "settings.json")
+        history = HistoryStore(path=Path(tmp.name) / "history.json")
+        with mock.patch.dict(sys.modules, {"tkinter": fake_tk,
+                                           "keyboard": fake_keyboard}):
+            sys.modules.pop("kothatype.app", None)
+            import kothatype.app as app_module
+            with mock.patch.object(app_module, "TrayIcon",
+                                   return_value=fake_tray), \
+                 mock.patch.object(app_module.KothaTypeApp, "check_update") \
+                    as check:
+                app = app_module.KothaTypeApp(
+                    start_hidden=start_hidden, auto_update=auto_update,
+                    settings=settings or Settings(),
+                    settings_store=store, history=history)
+        app._fake_tray = fake_tray
+        app._check_update = check
+        app._module = app_module
+        return app
+
+    def test_defaults_drive_language_translator_theme(self):
+        app = self._make_app(settings=Settings(
+            default_language="en-US", translator_default="en-bn",
+            theme="dark"))
+        self.assertIs(app.mode, LanguageMode.ENGLISH)
+        self.assertIs(app.translate_mode, TranslateMode.EN_TO_BN)
+        # Dark theme applied to the floating window at startup.
+        bg_calls = [kw.get("bg") for name, kw in
+                    [(c[0], c[1]) for c in app.root.calls if c[0] == "config"]]
+        self.assertIn("#202020", bg_calls)
+
+    def test_start_hidden_setting_and_show_override(self):
+        self.assertFalse(self._make_app().window_visible)  # default hidden
+        shown = self._make_app(settings=Settings(start_hidden=False))
+        self.assertTrue(shown.window_visible)
+        # --show (start_hidden=False) overrides a hidden setting.
+        override = self._make_app(settings=Settings(start_hidden=True),
+                                  start_hidden=False)
+        self.assertTrue(override.window_visible)
+
+    def test_auto_update_gating(self):
+        on = self._make_app(settings=Settings(auto_update=True))
+        on._check_update.assert_called_once_with(manual=False)
+        off = self._make_app(settings=Settings(auto_update=False))
+        off._check_update.assert_not_called()
+        # Turning it on in Settings checks immediately.
+        from unittest import mock
+        with mock.patch.object(off, "check_update") as check:
+            off.update_settings(auto_update=True)
+            check.assert_called_once_with(manual=False)
+        self.assertTrue(off.settings_store.load().auto_update)
+
+    def test_update_settings_persists_and_applies(self):
+        app = self._make_app()
+        app.update_settings(default_language="bn-BD",
+                            translator_default="bn-en", theme="dark",
+                            history_enabled=False)
+        self.assertIs(app.mode, LanguageMode.BANGLA)
+        self.assertIs(app.translate_mode, TranslateMode.BN_TO_EN)
+        saved = app.settings_store.load()
+        self.assertEqual(saved.default_language, "bn-BD")
+        self.assertEqual(saved.theme, "dark")
+        self.assertFalse(saved.history_enabled)
+        # Cycling language/translator persists the new default too.
+        app.cycle_language()
+        self.assertEqual(app.settings_store.load().default_language, "en-US")
+        app.cycle_translate()
+        self.assertEqual(app.settings_store.load().translator_default,
+                         "en-bn")
+
+    def test_history_toggle_and_clear(self):
+        app = self._make_app()
+        app.history.add("আগের লেখা")
+        app.last_inserted = "আগের লেখা"
+        app.clear_history()
+        self.assertEqual(app.history.load(), [])
+        self.assertEqual(app.last_inserted, "")
+        # History off: copy-last must not resurrect stored history.
+        app.history.add("গোপন")
+        app.update_settings(history_enabled=False)
+        app.copy_last()
+        texts = [kw.get("text", "") for name, kw in
+                 [(c[0], c[1]) for c in app.status.calls if c[0] == "config"]]
+        self.assertTrue(any("কিছু নেই" in t for t in texts))
+
+    def test_settings_window_opens_and_toggles_save(self):
+        app = self._make_app()
+        win = app.open_settings()
+        self.assertIsNotNone(win)
+        self.assertIs(app.open_settings(), win)  # singleton, lifts existing
+        # Simulate flipping the sound-feedback checkbox.
+        var = app._settings_vars["sound_feedback"]
+        var.set(True)
+        app.update_settings(sound_feedback=bool(var.get()))
+        self.assertTrue(app.settings_store.load().sound_feedback)
+        # Tray entry shows the window and opens settings.
+        app.hide_window()
+        self.assertFalse(app.window_visible)
+        app.open_settings_from_tray()
+        self.assertTrue(app.window_visible)
+        app._close_settings()
+        self.assertIsNone(app._settings_window)
+
+    def test_beep_gated_by_setting(self):
+        from unittest import mock
+        app = self._make_app(settings=Settings(sound_feedback=True))
+        with mock.patch.object(app._module, "beep") as beep:
+            with mock.patch("threading.Thread"):
+                app.toggle_listen()
+            beep.assert_called_once_with(True, frequency=880)
+            app._done("ok")
+            beep.assert_called_with(True, frequency=660)
+        # beep() itself: disabled -> False, enabled off-Windows -> False.
+        self.assertFalse(app._module.beep(False))
+        if not sys.platform.startswith("win"):
+            self.assertFalse(app._module.beep(True))

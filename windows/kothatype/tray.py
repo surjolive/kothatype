@@ -30,6 +30,7 @@ CMD_HIDE_WINDOW = 1006
 CMD_QUIT = 1007
 CMD_CHECK_UPDATE = 1008
 CMD_INSTALL_UPDATE = 1009
+CMD_SETTINGS = 1010
 
 # Callback names the app registers for each menu command.
 COMMAND_CALLBACKS = {
@@ -42,6 +43,7 @@ COMMAND_CALLBACKS = {
     CMD_QUIT: "quit",
     CMD_CHECK_UPDATE: "check_update",
     CMD_INSTALL_UPDATE: "install_update",
+    CMD_SETTINGS: "open_settings",
 }
 
 
@@ -76,6 +78,7 @@ class TrayState:
              f"Translator: {self.translate_label}".rstrip(": ")),
             (CMD_COPY_LAST, "📋 শেষটা কপি / Copy last (Ctrl+Alt+C)"),
             (CMD_CHECK_UPDATE, "🔄 Update check"),
+            (CMD_SETTINGS, "⚙ Settings / সেটিংস"),
         ]
         if self.update_version:
             items.append((CMD_INSTALL_UPDATE,
