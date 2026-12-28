@@ -7,13 +7,17 @@ import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.graphics.Color
+import android.net.Uri
 import android.os.Bundle
 import android.provider.Settings as AndroidSettings
 import android.speech.RecognitionListener
 import android.speech.RecognizerIntent
 import android.speech.SpeechRecognizer
+import android.text.Editable
+import android.text.TextWatcher
 import android.view.inputmethod.InputMethodManager
 import android.widget.Button
+import android.widget.EditText
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
@@ -43,6 +47,10 @@ class MainActivity : AppCompatActivity(), RecognitionListener {
     private var testRecognizer: SpeechRecognizer? = null
     private var testing = false
     private lateinit var updateStatus: TextView
+    private lateinit var bubbleStatus: TextView
+    private lateinit var bubblePermissionButton: Button
+    private lateinit var bubbleToggleButton: Button
+    private lateinit var historySearch: EditText
     private lateinit var settingsContainer: LinearLayout
     private var settings = Settings()
 
@@ -90,6 +98,26 @@ class MainActivity : AppCompatActivity(), RecognitionListener {
         root.addView(voiceTestButton)
         voiceTestResult = TextView(this).apply { textSize = 16f }
         root.addView(voiceTestResult)
+        // --- Floating bubble (optional overlay, off until turned on) ---
+        root.addView(TextView(this).apply {
+            text = "\n🫧 Floating bubble / ভাসমান বাবল (ঐচ্ছিক)\n" +
+                "Bubble ON করলে অন্য app-এর উপরেও ছোট 🎤 bubble ভাসবে। " +
+                "Tap kore bolun — lekha clipboard-e copy hobe, tarpor " +
+                "jekhane likhben sekhane paste korun. Drag করে bubble " +
+                "সরানো যায়, long-press করলে এই app খুলবে। সরাসরি " +
+                "text field-এ type করতে KothaType keyboard ব্যবহার করুন।"
+            textSize = 15f
+        })
+        bubbleStatus = TextView(this).apply { textSize = 15f }
+        root.addView(bubbleStatus)
+        bubblePermissionButton = Button(this).apply {
+            setOnClickListener { requestOverlayPermission() }
+        }
+        root.addView(bubblePermissionButton)
+        bubbleToggleButton = Button(this).apply {
+            setOnClickListener { toggleBubble() }
+        }
+        root.addView(bubbleToggleButton)
         root.addView(Button(this).apply {
             text = "🌐 Translator model download করুন (প্রথমবার internet লাগবে)"
             setOnClickListener {
@@ -124,6 +152,20 @@ class MainActivity : AppCompatActivity(), RecognitionListener {
             orientation = LinearLayout.VERTICAL
         }
         root.addView(settingsContainer)
+        historySearch = EditText(this).apply {
+            hint = "🔍 History search / আগের লেখা খুঁজুন…"
+            textSize = 16f
+            addTextChangedListener(object : TextWatcher {
+                override fun beforeTextChanged(
+                    s: CharSequence?, start: Int, count: Int, after: Int) {}
+                override fun onTextChanged(
+                    s: CharSequence?, start: Int, before: Int, count: Int) {
+                    refreshHistory()
+                }
+                override fun afterTextChanged(s: Editable?) {}
+            })
+        }
+        root.addView(historySearch)
         historyView = TextView(this).apply { textSize = 15f }
         root.addView(historyView)
         root.addView(TextView(this).apply {
@@ -150,6 +192,7 @@ class MainActivity : AppCompatActivity(), RecognitionListener {
     override fun onResume() {
         super.onResume()
         refreshSetupStatus()
+        refreshBubbleStatus()
         refreshHistory()
     }
 
@@ -198,6 +241,89 @@ class MainActivity : AppCompatActivity(), RecognitionListener {
             status.imeEnabled)
         styleStep(selectStepButton, "৩", "KothaType keyboard বেছে নিন",
             status.imeSelected)
+    }
+
+    // --- Floating bubble: optional overlay permission + ON/OFF ---
+    private fun refreshBubbleStatus() {
+        if (!::bubbleStatus.isInitialized) return
+        val allowed = FloatingBubbleService.canDrawOverlays(this)
+        val running = FloatingBubbleService.isRunning
+        bubbleStatus.text = when {
+            running -> "✅ Bubble ON আছে — অন্য app-এ গেলেও 🎤 bubble দেখা যাবে"
+            allowed -> "✅ Bubble permission দেওয়া আছে — এখন bubble ON করুন"
+            else -> "❌ Bubble permission দেওয়া নেই (keyboard ছাড়াও চলবে, " +
+                "bubble চাইলে permission দিন)"
+        }
+        bubbleStatus.setTextColor(
+            if (allowed) Color.rgb(46, 160, 67) else Color.rgb(207, 34, 46))
+        bubblePermissionButton.text =
+            if (allowed) "✅ Floating bubble permission দেওয়া আছে"
+            else "🫧 Floating bubble permission দিন (অন্য app-এর উপরে দেখানো)"
+        bubbleToggleButton.text =
+            if (running) "🫧 Bubble OFF করুন" else "🫧 Bubble ON করুন"
+    }
+
+    /** Send the user to the system "display over other apps" screen for
+     *  this app; denial is fine -- everything else keeps working. */
+    private fun requestOverlayPermission() {
+        if (FloatingBubbleService.canDrawOverlays(this)) {
+            Toast.makeText(this, "✅ Bubble permission আগেই দেওয়া আছে",
+                Toast.LENGTH_SHORT).show()
+            refreshBubbleStatus()
+            return
+        }
+        val intents = listOf(
+            Intent(AndroidSettings.ACTION_MANAGE_OVERLAY_PERMISSION,
+                Uri.parse("package:$packageName")),
+            Intent(AndroidSettings.ACTION_MANAGE_OVERLAY_PERMISSION),
+        )
+        for (intent in intents) {
+            try {
+                startActivity(intent)
+                Toast.makeText(this,
+                    "KothaType-এর জন্য \"Allow display over other apps\" ON করুন, " +
+                        "তারপর ফিরে এসে Bubble ON করুন",
+                    Toast.LENGTH_LONG).show()
+                return
+            } catch (_: Exception) { }
+        }
+        Toast.makeText(this,
+            "❌ Permission screen খোলা যায়নি — Settings > Apps > KothaType > " +
+                "\"Display over other apps\" থেকে Allow করুন",
+            Toast.LENGTH_LONG).show()
+    }
+
+    private fun toggleBubble() {
+        if (FloatingBubbleService.isRunning) {
+            FloatingBubbleService.stop(this)
+            Toast.makeText(this, "🫧 Bubble OFF করা হয়েছে", Toast.LENGTH_SHORT).show()
+            refreshBubbleStatus()
+            return
+        }
+        if (!FloatingBubbleService.canDrawOverlays(this)) {
+            Toast.makeText(this,
+                "আগে bubble permission দিন, তারপর Bubble ON করুন",
+                Toast.LENGTH_LONG).show()
+            requestOverlayPermission()
+            return
+        }
+        if (ContextCompat.checkSelfPermission(this, Manifest.permission.RECORD_AUDIO)
+            != PackageManager.PERMISSION_GRANTED) {
+            Toast.makeText(this,
+                "Bubble দিয়ে বলতে microphone permission লাগবে (ধাপ ১)",
+                Toast.LENGTH_LONG).show()
+            requestMic()
+            return
+        }
+        if (FloatingBubbleService.start(this)) {
+            Toast.makeText(this,
+                "🫧 Bubble ON — 🎤 bubble tap kore bolun, lekha copy hobe",
+                Toast.LENGTH_LONG).show()
+        }
+        // isRunning flips in the service's onCreate; refresh shortly after
+        // as well as immediately so the toggle label is correct.
+        bubbleToggleButton.postDelayed({ refreshBubbleStatus() }, 300)
+        refreshBubbleStatus()
     }
 
     // --- Voice test: verify speech recognition inside the app ---
@@ -410,12 +536,22 @@ class MainActivity : AppCompatActivity(), RecognitionListener {
     }
 
     private fun refreshHistory() {
+        if (!::historyView.isInitialized) return
         val items = HistoryStore.load(this)
-        historyView.text = if (items.isEmpty()) {
-            "\n🕘 সাম্প্রতিক লেখা: এখনো কিছু নেই"
-        } else {
-            "\n🕘 সাম্প্রতিক লেখা (সর্বশেষ ${items.size}টা):\n" +
-                items.joinToString("\n") { "• $it" }
+        val query = if (::historySearch.isInitialized)
+            historySearch.text?.toString().orEmpty() else ""
+        val shown = filterHistory(items, query)
+        historyView.text = when {
+            items.isEmpty() -> "\n🕘 সাম্প্রতিক লেখা: এখনো কিছু নেই"
+            shown.isEmpty() ->
+                "\n🕘 \"${query.trim()}\" দিয়ে কিছু পাওয়া যায়নি " +
+                    "(মোট ${items.size}টা লেখা আছে)"
+            query.isBlank() ->
+                "\n🕘 সাম্প্রতিক লেখা (সর্বশেষ ${items.size}টা):\n" +
+                    shown.joinToString("\n") { "• $it" }
+            else ->
+                "\n🕘 খুঁজে পাওয়া গেছে ${shown.size}টা (মোট ${items.size}টার মধ্যে):\n" +
+                    shown.joinToString("\n") { "• $it" }
         }
     }
 

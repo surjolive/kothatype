@@ -9,8 +9,8 @@ android {
         applicationId = "com.kothatype.app"
         minSdk = 26          // Android 8.0+
         targetSdk = 34
-        versionCode = 10
-        versionName = "1.5.3"
+        versionCode = 11
+        versionName = "1.6.0"
     }
     // Play Store release: signed AAB via `bundleRelease`. Signing is
     // applied only when android/keystore.properties exists (never

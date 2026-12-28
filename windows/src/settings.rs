@@ -30,6 +30,17 @@ pub struct Settings {
     pub start_hidden: bool,
     pub sound_feedback: bool,
     pub theme: String,
+    /// Small always-on-top ON/OFF button floating over other apps.
+    /// Default OFF so existing users are not surprised by a new
+    /// window; opt in from Settings ("Floating button").
+    pub floating_button: bool,
+    /// Last floating-button position (screen coords). -1 = never
+    /// moved, use the default bottom-right spot.
+    pub floating_button_x: i32,
+    pub floating_button_y: i32,
+    /// Launch KothaType when Windows starts (HKCU Run key).
+    /// Default OFF; opt in from Settings ("Start with Windows").
+    pub start_with_windows: bool,
 }
 
 impl Default for Settings {
@@ -44,6 +55,10 @@ impl Default for Settings {
             start_hidden: true,
             sound_feedback: false,
             theme: "light".to_string(),
+            floating_button: false,
+            floating_button_x: -1,
+            floating_button_y: -1,
+            start_with_windows: false,
         }
     }
 }
@@ -59,6 +74,14 @@ impl Settings {
         }
         if !["light", "dark"].contains(&self.theme.as_str()) {
             self.theme = d.theme;
+        }
+        // Screen coords can be negative on multi-monitor setups, but
+        // anything wildly off-screen is corrupt: forget the position.
+        if !(-10_000..=10_000).contains(&self.floating_button_x) {
+            self.floating_button_x = d.floating_button_x;
+        }
+        if !(-10_000..=10_000).contains(&self.floating_button_y) {
+            self.floating_button_y = d.floating_button_y;
         }
         self
     }
@@ -112,6 +135,31 @@ mod tests {
         assert_eq!(s.translator_default, "off");
         assert!(s.auto_update && s.history_enabled && s.start_hidden);
         assert!(!s.sound_feedback);
+        // v1.6.0 additions default OFF (no surprise window / autostart).
+        assert!(!s.floating_button && !s.start_with_windows);
+        assert_eq!((s.floating_button_x, s.floating_button_y), (-1, -1));
+    }
+
+    #[test]
+    fn old_json_without_new_keys_defaults_off() {
+        // settings.json written by <= v1.5.x has none of the new keys.
+        let s = Settings::from_json(r#"{"default_language":"bn-BD","theme":"dark"}"#);
+        assert_eq!(s.default_language, "bn-BD");
+        assert!(!s.floating_button && !s.start_with_windows);
+        assert_eq!((s.floating_button_x, s.floating_button_y), (-1, -1));
+    }
+
+    #[test]
+    fn floating_and_startup_roundtrip_and_validate() {
+        let s = Settings::from_json(
+            r#"{"floating_button":true,"floating_button_x":120,"floating_button_y":-40,"start_with_windows":true}"#,
+        );
+        assert!(s.floating_button && s.start_with_windows);
+        assert_eq!((s.floating_button_x, s.floating_button_y), (120, -40));
+        let bad = Settings::from_json(
+            r#"{"floating_button_x":999999,"floating_button_y":-999999}"#,
+        );
+        assert_eq!((bad.floating_button_x, bad.floating_button_y), (-1, -1));
     }
 
     #[test]

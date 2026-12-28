@@ -297,6 +297,23 @@ fn collapse_spaces(text: &str) -> String {
     out
 }
 
+/// Punctuation that must hug the word before it (never a space in
+/// front): sentence enders, comma/semicolon/colon, percent and
+/// closing brackets/quotes.
+fn hugs_previous(c: char) -> bool {
+    matches!(
+        c,
+        // Straight '"' is excluded: it is as often an opening quote.
+        ',' | '.' | '!' | '?' | '।' | ';' | ':' | '%' | ')' | ']' | '}' | '\u{201D}'
+    )
+}
+
+/// Sentence-ending punctuation: the next letter starts a new
+/// sentence and is capitalized (Bangla dari । included).
+fn is_sentence_ender(c: char) -> bool {
+    matches!(c, '.' | '!' | '?' | '।')
+}
+
 pub fn normalize_text(text: &str, spoken_punctuation: bool) -> String {
     let mut t = if spoken_punctuation {
         apply_spoken_punctuation(text)
@@ -304,18 +321,41 @@ pub fn normalize_text(text: &str, spoken_punctuation: bool) -> String {
         text.to_string()
     };
     t = collapse_spaces(&t);
-    // No space before punctuation, no space after newline.
+    // No space before punctuation, no space after an opening
+    // bracket, and no spaces hugging a newline on either side.
     let mut out = String::with_capacity(t.len());
     for c in t.chars() {
-        if matches!(c, ',' | '.' | '!' | '?' | '।') && out.ends_with(' ') {
+        if hugs_previous(c) && out.ends_with(' ') {
             out.pop();
         }
-        if c == ' ' && out.ends_with('\n') {
+        if c == '\n' && out.ends_with(' ') {
+            out.pop();
+        }
+        if c == ' '
+            && (out.ends_with('\n')
+                || out.ends_with('(')
+                || out.ends_with('[')
+                || out.ends_with('{'))
+        {
             continue;
         }
         out.push(c);
     }
     out.trim().to_string()
+}
+
+/// Exactly one trailing space, no leading space: dictation inserts
+/// phrase after phrase into the same field, so each inserted phrase
+/// must end with a single space separating it from the next one --
+/// never zero (words run together) and never two/three (ragged gaps
+/// when the recognizer already emitted trailing spaces).
+pub fn dictation_insert_text(text: &str) -> String {
+    let trimmed = text.trim();
+    if trimmed.is_empty() {
+        String::new()
+    } else {
+        format!("{} ", trimmed)
+    }
 }
 
 /// Auto-capitalization + tidy spacing. Never adds punctuation the user

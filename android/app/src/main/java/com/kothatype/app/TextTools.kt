@@ -85,9 +85,18 @@ fun applySpokenPunctuation(text: String): String {
 }
 
 /**
- * Auto-capitalization + spacing tidy. Capitalizes English sentence starts
- * and the pronoun "I"; Bangla has no letter case and passes through apart
- * from spacing. Never adds punctuation the user did not say.
+ * Auto-capitalization + spacing tidy (mirrors the Windows cleanup):
+ *  - single spaces only; no stray spaces around line breaks, and at most
+ *    one blank line between paragraphs;
+ *  - no space before punctuation (,.!?।;:% and closing brackets), no
+ *    space just after an opening bracket;
+ *  - exactly one space after sentence punctuation / commas when the next
+ *    word follows immediately ("hello.world" -> "Hello. World"), except
+ *    inside numbers ("3.14", "1,000" stay untouched);
+ *  - English sentence starts are capitalized after . ? ! । and at line
+ *    starts, plus the pronoun "I". Bangla/Hindi have no letter case and
+ *    pass through apart from spacing.
+ * Never adds punctuation the user did not say.
  */
 fun cleanupText(
     text: String,
@@ -95,17 +104,41 @@ fun cleanupText(
     autoCapitalize: Boolean = true,
 ): String {
     var result = if (spokenPunctuation) applySpokenPunctuation(text) else text
+    // Single spaces; tidy spaces around line breaks; max one blank line.
     result = result.replace(Regex("""[ \t]+"""), " ")
-    result = result.replace(Regex(""" +([,.!?।])"""), "$1")
+    result = result.replace(Regex(""" +\n"""), "\n")
     result = result.replace(Regex("""\n +"""), "\n")
+    result = result.replace(Regex("""\n{3,}"""), "\n\n")
+    // A doubled full stop from dictation ("hello.. world") is one stop;
+    // a real ellipsis ("...") is kept as said.
+    result = result.replace(Regex("""(?<!\.)\.\.(?!\.)"""), ".")
+    // No space before punctuation or a closing bracket; none after "(".
+    result = result.replace(Regex(""" +([,.!?।;:%\)\]}])"""), "$1")
+    result = result.replace(Regex("""([\(\[{]) +"""), "$1")
+    // One space after punctuation when the next word is glued to it.
+    // Digits on both sides mean a number (3.14 / 1,000) -- leave it.
+    result = result.replace(
+        Regex("""([,.!?।;:])(?=[A-Za-z\u0980-\u09FF\u0900-\u097F])"""), "$1 ")
     if (autoCapitalize) {
         result = result.replace(Regex("""\bi\b"""), "I")
-        result = Regex("""(^|[.!?।]\s+|\n\s*)([a-z])""").replace(result) {
+        // Start of text, after . ? ! । (with or without the space the
+        // step above just inserted), and at the start of a line.
+        result = Regex("""(^|[.!?।] ?|\n)([a-z])""").replace(result) {
             it.groupValues[1] + it.groupValues[2].uppercase()
         }
     }
-    result = result.replace(Regex("""([,.!?।])(?=[A-Za-z\u0980-\u09FF\u0900-\u097F])"""), "$1 ")
     return result.trim()
+}
+
+/**
+ * History search: case-insensitive substring match over past dictations.
+ * A blank query returns everything (the unfiltered list). Pure logic so
+ * MainActivity's search field and the unit tests share one behaviour.
+ */
+fun filterHistory(items: List<String>, query: String): List<String> {
+    val needle = query.trim().lowercase()
+    if (needle.isEmpty()) return items
+    return items.filter { it.lowercase().contains(needle) }
 }
 
 enum class VoiceCommand {

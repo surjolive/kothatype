@@ -1,6 +1,6 @@
 [package]
 name = "kothatype"
-version = "1.5.3"
+version = "1.6.0"
 edition = "2021"
 description = "KothaType for Windows (Rust): system-wide Bangla/English voice typing. Developer: SURJO LIVE, Publisher: SURJO LIVE"
 license = "MIT"

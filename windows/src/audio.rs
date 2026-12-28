@@ -19,6 +19,40 @@ pub fn rms(samples: &[f32]) -> f32 {
     (sum / samples.len() as f32).sqrt()
 }
 
+/// Live microphone level for the UI meter, written by the cpal
+/// callback (audio thread) and read by the UI timer. Stored as
+/// RMS * 1000 in an atomic so no lock is taken on either side.
+static MIC_LEVEL_MILLI: std::sync::atomic::AtomicU32 = std::sync::atomic::AtomicU32::new(0);
+
+pub fn set_mic_level(level_rms: f32) {
+    let milli = (level_rms.max(0.0) * 1000.0).round() as u32;
+    MIC_LEVEL_MILLI.store(milli, std::sync::atomic::Ordering::Relaxed);
+}
+
+/// Latest recorded RMS (0.0 when not recording).
+pub fn mic_level() -> f32 {
+    MIC_LEVEL_MILLI.load(std::sync::atomic::Ordering::Relaxed) as f32 / 1000.0
+}
+
+pub fn reset_mic_level() {
+    set_mic_level(0.0);
+}
+
+/// Map RMS to a 0..=100 meter position. Square-root scaling so
+/// normal speech (RMS ~0.02-0.2) visibly moves the bar instead of
+/// hugging the left edge; RMS 0.25 and above reads full.
+pub fn level_percent(level_rms: f32) -> u32 {
+    if level_rms <= 0.0 {
+        return 0;
+    }
+    (((level_rms / 0.25).sqrt() * 100.0).round() as u32).min(100)
+}
+
+/// Current meter position, 0..=100.
+pub fn mic_level_percent() -> u32 {
+    level_percent(mic_level())
+}
+
 /// Linear-interpolation resample to 16 kHz mono.
 pub fn resample_to_16k(samples: &[f32], from_rate: u32) -> Vec<f32> {
     if from_rate == TARGET_SAMPLE_RATE || samples.is_empty() {
@@ -80,6 +114,7 @@ pub mod record {
     /// Record one phrase. `stop_flag` lets the hotkey end recording
     /// early. Returns 16 kHz mono samples.
     pub fn record_phrase(stop_flag: &AtomicBool) -> Result<Vec<f32>, String> {
+        reset_mic_level();
         let host = cpal::default_host();
         let device = host
             .default_input_device()
@@ -154,19 +189,22 @@ pub mod record {
             }
         }
         drop(stream);
+        reset_mic_level();
         let samples = buffer.lock().unwrap().clone();
         Ok(resample_to_16k(&samples, sample_rate))
     }
 
     fn push_mono(buffer: &Arc<Mutex<Vec<f32>>>, data: &[f32], channels: usize) {
-        let mut buf = buffer.lock().unwrap();
-        if channels <= 1 {
-            buf.extend_from_slice(data);
+        // Feed the UI mic meter from every callback chunk.
+        let mono: Vec<f32> = if channels <= 1 {
+            data.to_vec()
         } else {
-            for frame in data.chunks(channels) {
-                buf.push(frame.iter().sum::<f32>() / channels as f32);
-            }
-        }
+            data.chunks(channels)
+                .map(|frame| frame.iter().sum::<f32>() / channels as f32)
+                .collect()
+        };
+        set_mic_level(rms(&mono));
+        buffer.lock().unwrap().extend_from_slice(&mono);
     }
 }
 
@@ -205,5 +243,22 @@ mod tests {
     #[test]
     fn max_length_stops() {
         assert!(should_stop(&tone(MAX_SECONDS, 0.2)));
+    }
+
+    #[test]
+    fn mic_level_meter_scaling() {
+        assert_eq!(level_percent(0.0), 0);
+        assert_eq!(level_percent(-1.0), 0);
+        // Silence threshold barely registers; normal speech is
+        // clearly visible; loud input saturates at 100.
+        assert!(level_percent(SILENCE_RMS) < 25);
+        assert!((40..=80).contains(&level_percent(0.1)));
+        assert_eq!(level_percent(0.25), 100);
+        assert_eq!(level_percent(1.0), 100);
+        set_mic_level(0.1);
+        assert!((mic_level() - 0.1).abs() < 0.001);
+        assert_eq!(mic_level_percent(), level_percent(0.1));
+        reset_mic_level();
+        assert_eq!(mic_level_percent(), 0);
     }
 }

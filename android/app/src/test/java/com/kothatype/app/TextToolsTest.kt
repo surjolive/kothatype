@@ -71,6 +71,53 @@ class TextToolsTest {
         assertEquals(VoiceCommand.TRANSLATE_OFF, parseVoiceCommand("translator off"))
     }
 
+    @Test fun capitalizeAfterEverySentenceEnd() {
+        assertEquals("Hello. How are you? I am fine! Great",
+            cleanupText("hello. how are you? i am fine! great"))
+        // No space after the stop in the raw dictation still splits.
+        assertEquals("Hello. World", cleanupText("hello.world"))
+        assertEquals("Wow! Nice? Yes", cleanupText("wow!nice?yes"))
+        // Bangla danda: spacing fixed, next English word capitalized.
+        assertEquals("আমি ভালো আছি। You?", cleanupText("আমি ভালো আছি ।you ?"))
+    }
+
+    @Test fun noSpaceBeforePunctuationAndSingleSpaces() {
+        assertEquals("Hello, world; yes: ok (really) 50%!",
+            cleanupText("hello ,  world ;   yes : ok ( really ) 50 % !"))
+        assertEquals("One two three", cleanupText("one \t  two   three"))
+        assertEquals("Hello, world", cleanupText("hello,world"))
+    }
+
+    @Test fun numbersAndEllipsisUntouched() {
+        assertEquals("Price is 3.14 taka, total 1,000",
+            cleanupText("price is 3.14 taka, total 1,000"))
+        assertEquals("Wait... Then go", cleanupText("wait... then go"))
+        assertEquals("Hello. World", cleanupText("hello.. world"))
+    }
+
+    @Test fun lineBreaksTidiedAndCapitalized() {
+        assertEquals("First line\nSecond line",
+            cleanupText("first line \n  second line"))
+        assertEquals("One\n\nTwo", cleanupText("one\n\n\n\ntwo"))
+    }
+
+    @Test fun cleanupSwitchesRespected() {
+        assertEquals("hello. world",
+            cleanupText("hello. world", autoCapitalize = false))
+        assertEquals("Hello comma world",
+            cleanupText("hello comma world", spokenPunctuation = false))
+    }
+
+    @Test fun historySearchFilters() {
+        val items = listOf("আমি ভালো আছি", "Hello World", "hello again", "ধন্যবাদ")
+        assertEquals(items, filterHistory(items, ""))
+        assertEquals(items, filterHistory(items, "   "))
+        assertEquals(listOf("Hello World", "hello again"),
+            filterHistory(items, "HELLO"))
+        assertEquals(listOf("আমি ভালো আছি"), filterHistory(items, "ভালো"))
+        assertEquals(emptyList<String>(), filterHistory(items, "xyz"))
+    }
+
     @Test fun sentencesAreNotCommands() {
         assertNull(parseVoiceCommand("delete last week's file"))
         assertNull(parseVoiceCommand("আমি ভালো আছি"))
