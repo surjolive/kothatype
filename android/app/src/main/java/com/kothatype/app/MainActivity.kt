@@ -6,8 +6,12 @@ import android.content.ClipboardManager
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.graphics.Color
 import android.os.Bundle
-import android.provider.Settings
+import android.provider.Settings as AndroidSettings
+import android.speech.RecognitionListener
+import android.speech.RecognizerIntent
+import android.speech.SpeechRecognizer
 import android.view.inputmethod.InputMethodManager
 import android.widget.Button
 import android.widget.LinearLayout
@@ -20,14 +24,27 @@ import androidx.core.content.ContextCompat
 
 /**
  * Setup screen: grant mic permission, enable the keyboard, pick it.
- * Also: translator model download, recent dictation history, copy-last.
+ * Each step shows a GREEN TICK ✅ when given/done and a RED CROSS ❌
+ * when not, checked live in onResume and after the permission dialog.
+ * Also: voice test, translator model download, history, copy-last.
  *
  * Developer: surjolive (https://github.com/surjolive)
  */
-class MainActivity : AppCompatActivity() {
+class MainActivity : AppCompatActivity(), RecognitionListener {
 
     private val translator = TranslatorEngine()
     private lateinit var historyView: TextView
+    private lateinit var statusLine: TextView
+    private lateinit var micStepButton: Button
+    private lateinit var enableStepButton: Button
+    private lateinit var selectStepButton: Button
+    private lateinit var voiceTestButton: Button
+    private lateinit var voiceTestResult: TextView
+    private var testRecognizer: SpeechRecognizer? = null
+    private var testing = false
+    private lateinit var updateStatus: TextView
+    private lateinit var settingsContainer: LinearLayout
+    private var settings = Settings()
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -43,26 +60,36 @@ class MainActivity : AppCompatActivity() {
                 "সেই ভাষাতেই লেখা হবে — অনুবাদ হবে না।\n\n" +
                 "🌐 Translator আলাদা mode (default বন্ধ): keyboard-এর 🌐 " +
                 "button চাপলে বাংলা বললে English লেখা হবে, English বললে " +
-                "বাংলা। মুখেও বলতে পারেন: \"অনুবাদ চালু করো\"।\n\nসেটআপ:"
+                "বাংলা। মুখেও বলতে পারেন: \"অনুবাদ চালু করো\"।\n\n" +
+                "সেটআপ (✅ সবুজ টিক = হয়ে গেছে, ❌ লাল ক্রস = বাকি আছে):"
             textSize = 17f
         })
-        root.addView(Button(this).apply {
-            text = "১. Microphone permission দিন"
+        statusLine = TextView(this).apply { textSize = 17f }
+        root.addView(statusLine)
+        micStepButton = Button(this).apply {
             setOnClickListener { requestMic() }
-        })
-        root.addView(Button(this).apply {
-            text = "২. Keyboard enable করুন (Settings)"
+        }
+        root.addView(micStepButton)
+        enableStepButton = Button(this).apply {
             setOnClickListener {
-                startActivity(Intent(Settings.ACTION_INPUT_METHOD_SETTINGS))
+                startActivity(Intent(AndroidSettings.ACTION_INPUT_METHOD_SETTINGS))
             }
-        })
-        root.addView(Button(this).apply {
-            text = "৩. KothaType keyboard বেছে নিন"
+        }
+        root.addView(enableStepButton)
+        selectStepButton = Button(this).apply {
             setOnClickListener {
                 (getSystemService(INPUT_METHOD_SERVICE) as InputMethodManager)
                     .showInputMethodPicker()
             }
-        })
+        }
+        root.addView(selectStepButton)
+        voiceTestButton = Button(this).apply {
+            text = "🎤 Voice test / ভয়েস টেস্ট — চাপ দিয়ে বলুন"
+            setOnClickListener { if (testing) stopVoiceTest() else startVoiceTest() }
+        }
+        root.addView(voiceTestButton)
+        voiceTestResult = TextView(this).apply { textSize = 16f }
+        root.addView(voiceTestResult)
         root.addView(Button(this).apply {
             text = "🌐 Translator model download করুন (প্রথমবার internet লাগবে)"
             setOnClickListener {
@@ -79,6 +106,20 @@ class MainActivity : AppCompatActivity() {
             text = "📋 শেষ লেখাটা কপি করুন / Copy last"
             setOnClickListener { copyLast() }
         })
+        root.addView(Button(this).apply {
+            text = "🔄 Update check / আপডেট দেখুন"
+            setOnClickListener { checkForUpdate(manual = true) }
+        })
+        updateStatus = TextView(this).apply { textSize = 15f }
+        root.addView(updateStatus)
+        root.addView(TextView(this).apply {
+            text = "\n⚙ Settings / সেটিংস"
+            textSize = 19f
+        })
+        settingsContainer = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+        }
+        root.addView(settingsContainer)
         historyView = TextView(this).apply { textSize = 15f }
         root.addView(historyView)
         root.addView(TextView(this).apply {
@@ -93,13 +134,257 @@ class MainActivity : AppCompatActivity() {
             textSize = 14f
         })
         setContentView(ScrollView(this).apply { addView(root) })
+        settings = AppSettings.load(this)
+        buildSettingsUi()
         if (ContextCompat.checkSelfPermission(this, Manifest.permission.RECORD_AUDIO)
             != PackageManager.PERMISSION_GRANTED) requestMic()
+        if (settings.autoUpdateCheck) checkForUpdate(manual = false)
     }
 
     override fun onResume() {
         super.onResume()
+        refreshSetupStatus()
         refreshHistory()
+    }
+
+    override fun onRequestPermissionsResult(
+        requestCode: Int, permissions: Array<out String>, grantResults: IntArray,
+    ) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults)
+        refreshSetupStatus()
+    }
+
+    private fun currentSetupStatus(): SetupStatus {
+        val imm = getSystemService(INPUT_METHOD_SERVICE) as InputMethodManager
+        val enabledPackages = imm.enabledInputMethodList.map { it.packageName }
+        val defaultIme = AndroidSettings.Secure.getString(
+            contentResolver, AndroidSettings.Secure.DEFAULT_INPUT_METHOD)
+        return SetupStatus(
+            micPermissionGranted = ContextCompat.checkSelfPermission(
+                this, Manifest.permission.RECORD_AUDIO) ==
+                PackageManager.PERMISSION_GRANTED,
+            imeEnabled = isImeEnabled(enabledPackages, packageName),
+            imeSelected = isImeSelected(defaultIme, packageName),
+        )
+    }
+
+    /** ✅ green tick + green styling when done, ❌ red cross + red when not. */
+    private fun styleStep(button: Button, number: String, label: String, done: Boolean) {
+        button.text = stepLabel(number, label, done)
+        if (done) {
+            button.setBackgroundColor(Color.rgb(46, 160, 67))   // green
+            button.setTextColor(Color.WHITE)
+        } else {
+            button.setBackgroundColor(Color.rgb(207, 34, 46))   // red
+            button.setTextColor(Color.WHITE)
+        }
+    }
+
+    private fun refreshSetupStatus() {
+        if (!::statusLine.isInitialized) return
+        val status = currentSetupStatus()
+        statusLine.text = status.overallLine()
+        statusLine.setTextColor(
+            if (status.allDone) Color.rgb(46, 160, 67) else Color.rgb(207, 34, 46))
+        styleStep(micStepButton, "১", "Microphone permission দিন",
+            status.micPermissionGranted)
+        styleStep(enableStepButton, "২", "Keyboard enable করুন (Settings)",
+            status.imeEnabled)
+        styleStep(selectStepButton, "৩", "KothaType keyboard বেছে নিন",
+            status.imeSelected)
+    }
+
+    // --- Voice test: verify speech recognition inside the app ---
+    private fun startVoiceTest() {
+        if (ContextCompat.checkSelfPermission(this, Manifest.permission.RECORD_AUDIO)
+            != PackageManager.PERMISSION_GRANTED) {
+            voiceTestResult.text =
+                "❌ আগে microphone permission দিন (ধাপ ১), তারপর voice test করুন"
+            requestMic()
+            return
+        }
+        if (!SpeechRecognizer.isRecognitionAvailable(this)) {
+            voiceTestResult.text =
+                "❌ এই ফোনে speech recognition পাওয়া যাচ্ছে না। " +
+                "Google app install/update করে, Settings-এ Google voice " +
+                "typing চালু করে আবার চেষ্টা করুন"
+            return
+        }
+        testRecognizer?.destroy()
+        testRecognizer = SpeechRecognizer.createSpeechRecognizer(this)
+        testRecognizer?.setRecognitionListener(this)
+        val intent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
+            putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL,
+                RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
+            putExtra(RecognizerIntent.EXTRA_LANGUAGE, "bn-BD")
+            putExtra(RecognizerIntent.EXTRA_LANGUAGE_PREFERENCE, "bn-BD")
+            putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, true)
+            putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 1)
+            putExtra(RecognizerIntent.EXTRA_CALLING_PACKAGE, packageName)
+        }
+        testing = true
+        voiceTestButton.text = "🔴 শুনছি… কিছু বলুন (থামাতে চাপ দিন)"
+        voiceTestResult.text = "বলুন…"
+        testRecognizer?.startListening(intent)
+    }
+
+    private fun stopVoiceTest() {
+        testRecognizer?.stopListening()
+        testing = false
+        voiceTestButton.text = "🎤 Voice test / ভয়েস টেস্ট — চাপ দিয়ে বলুন"
+    }
+
+    private fun endVoiceTest(message: String) {
+        testing = false
+        runOnUiThread {
+            voiceTestButton.text = "🎤 Voice test / ভয়েস টেস্ট — চাপ দিয়ে বলুন"
+            voiceTestResult.text = message
+        }
+        testRecognizer?.destroy()
+        testRecognizer = null
+    }
+
+    override fun onResults(results: Bundle?) {
+        val text = results
+            ?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)
+            ?.firstOrNull()?.trim().orEmpty()
+        endVoiceTest(
+            if (text.isEmpty()) "❌ কিছু শোনা যায়নি — আবার চেষ্টা করুন"
+            else "✅ Voice কাজ করছে! শুনেছি: \"$text\"")
+    }
+
+    override fun onPartialResults(partialResults: Bundle?) {
+        val text = partialResults
+            ?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)
+            ?.firstOrNull().orEmpty()
+        if (text.isNotEmpty()) runOnUiThread { voiceTestResult.text = "… $text" }
+    }
+
+    override fun onError(error: Int) {
+        endVoiceTest("❌ Voice test fail: ${speechErrorMessage(error)}")
+    }
+
+    override fun onReadyForSpeech(params: Bundle?) {}
+    override fun onBeginningOfSpeech() {}
+    override fun onRmsChanged(rmsdB: Float) {}
+    override fun onBufferReceived(buffer: ByteArray?) {}
+    override fun onEndOfSpeech() {}
+    override fun onEvent(eventType: Int, params: Bundle?) {}
+
+    // --- Auto-update via GitHub Releases ---
+    private fun currentVersion(): String = try {
+        packageManager.getPackageInfo(packageName, 0).versionName ?: "0"
+    } catch (_: Exception) { "0" }
+
+    private fun checkForUpdate(manual: Boolean) {
+        if (manual) updateStatus.text = "🔄 Update check হচ্ছে…"
+        Thread {
+            when (val result = UpdateChecker.check(currentVersion())) {
+                is UpdateChecker.Result.UpToDate -> runOnUiThread {
+                    updateStatus.text =
+                        "✅ App up-to-date আছে (version ${result.current})"
+                }
+                is UpdateChecker.Result.Available -> {
+                    UpdateChecker.downloadAndInstall(this, result.info) { msg ->
+                        runOnUiThread { updateStatus.text = msg }
+                    }
+                }
+                is UpdateChecker.Result.Failed -> runOnUiThread {
+                    if (manual) updateStatus.text = "❌ ${result.message}"
+                }
+            }
+        }.start()
+    }
+
+    // --- ⚙ Settings section ---
+    private fun saveSettings() {
+        AppSettings.save(this, settings)
+        buildSettingsUi()
+    }
+
+    private fun onOff(value: Boolean) = if (value) "✅ ON" else "❌ OFF"
+
+    private fun buildSettingsUi() {
+        if (!::settingsContainer.isInitialized) return
+        settingsContainer.removeAllViews()
+        fun add(button: Button) = settingsContainer.addView(button)
+        add(Button(this).apply {
+            text = "🗣 Default language: ${settings.defaultLanguage.label} (বদলাতে চাপ দিন)"
+            setOnClickListener {
+                settings = settings.copy(
+                    defaultLanguage = settings.defaultLanguage.next())
+                saveSettings()
+            }
+        })
+        add(Button(this).apply {
+            text = "🌐 Translator default: ${settings.translatorDefault.label} (বদলাতে চাপ দিন)"
+            setOnClickListener {
+                settings = settings.copy(
+                    translatorDefault = settings.translatorDefault.next())
+                saveSettings()
+            }
+        })
+        add(Button(this).apply {
+            text = "🔄 Auto-update check: ${onOff(settings.autoUpdateCheck)}"
+            setOnClickListener {
+                settings = settings.copy(autoUpdateCheck = !settings.autoUpdateCheck)
+                saveSettings()
+            }
+        })
+        add(Button(this).apply {
+            text = "🕘 History: ${onOff(settings.historyEnabled)}"
+            setOnClickListener {
+                settings = settings.copy(historyEnabled = !settings.historyEnabled)
+                saveSettings()
+            }
+        })
+        add(Button(this).apply {
+            text = "🗑 History মুছে ফেলুন / Clear history"
+            setOnClickListener {
+                HistoryStore.clear(this@MainActivity)
+                refreshHistory()
+                Toast.makeText(this@MainActivity,
+                    "History মুছে ফেলা হয়েছে", Toast.LENGTH_SHORT).show()
+            }
+        })
+        add(Button(this).apply {
+            text = "যতিচিহ্ন (spoken punctuation): ${onOff(settings.spokenPunctuation)}"
+            setOnClickListener {
+                settings = settings.copy(
+                    spokenPunctuation = !settings.spokenPunctuation)
+                saveSettings()
+            }
+        })
+        add(Button(this).apply {
+            text = "Auto-capitalization: ${onOff(settings.autoCapitalize)}"
+            setOnClickListener {
+                settings = settings.copy(autoCapitalize = !settings.autoCapitalize)
+                saveSettings()
+            }
+        })
+        add(Button(this).apply {
+            text = "📳 Vibration/sound feedback: ${onOff(settings.feedbackVibrationSound)}"
+            setOnClickListener {
+                settings = settings.copy(
+                    feedbackVibrationSound = !settings.feedbackVibrationSound)
+                saveSettings()
+            }
+        })
+        add(Button(this).apply {
+            text = "🎨 Keyboard theme: ${if (settings.darkTheme) "🌙 Dark" else "☀ Light"} (বদলাতে চাপ দিন)"
+            setOnClickListener {
+                settings = settings.copy(darkTheme = !settings.darkTheme)
+                saveSettings()
+            }
+        })
+        add(Button(this).apply {
+            text = "Partial results দেখানো: ${onOff(settings.showPartialResults)}"
+            setOnClickListener {
+                settings = settings.copy(
+                    showPartialResults = !settings.showPartialResults)
+                saveSettings()
+            }
+        })
     }
 
     private fun refreshHistory() {
@@ -129,6 +414,7 @@ class MainActivity : AppCompatActivity() {
     }
 
     override fun onDestroy() {
+        testRecognizer?.destroy(); testRecognizer = null
         translator.close()
         super.onDestroy()
     }

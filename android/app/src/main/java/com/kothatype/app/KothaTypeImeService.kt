@@ -1,20 +1,29 @@
 package com.kothatype.app
 
+import android.Manifest
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
 import android.content.Intent
+import android.content.pm.PackageManager
 import android.inputmethodservice.InputMethodService
 import android.os.Bundle
 import android.speech.RecognitionListener
 import android.speech.RecognizerIntent
 import android.speech.SpeechRecognizer
+import android.graphics.Color
+import android.media.AudioManager
+import android.media.ToneGenerator
+import android.os.Build
+import android.os.VibrationEffect
+import android.os.Vibrator
 import android.view.Gravity
 import android.view.KeyEvent
 import android.view.View
 import android.widget.Button
 import android.widget.LinearLayout
 import android.widget.TextView
+import androidx.core.content.ContextCompat
 
 /**
  * KothaType keyboard: tap the mic, speak Bangla/English, and the recognized
@@ -40,20 +49,27 @@ class KothaTypeImeService : InputMethodService(), RecognitionListener {
     private var translateMode = TranslateMode.OFF
     private val translator = TranslatorEngine()
     private var lastInserted: String = ""
+    private var settings = Settings()
     private lateinit var status: TextView
     private lateinit var micButton: Button
     private lateinit var langButton: Button
     private lateinit var translateButton: Button
 
     override fun onCreateInputView(): View {
+        // Re-read ⚙ Settings every time the keyboard opens.
+        settings = AppSettings.load(this)
+        mode = settings.defaultLanguage
+        translateMode = settings.translatorDefault
         lastInserted = HistoryStore.last(this)
         val root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(24, 16, 24, 16)
+            if (settings.darkTheme) setBackgroundColor(Color.rgb(30, 30, 30))
         }
         status = TextView(this).apply {
             text = "🎤 চাপ দিয়ে বলুন — বাংলা বা English"
             gravity = Gravity.CENTER; textSize = 15f
+            if (settings.darkTheme) setTextColor(Color.WHITE)
         }
         micButton = Button(this).apply {
             text = "🎤 বলুন / Speak"; textSize = 18f
@@ -148,8 +164,18 @@ class KothaTypeImeService : InputMethodService(), RecognitionListener {
     }
 
     private fun startListening() {
+        // The IME cannot request permission itself; without RECORD_AUDIO
+        // SpeechRecognizer fails silently, so check first and tell the user.
+        if (ContextCompat.checkSelfPermission(this, Manifest.permission.RECORD_AUDIO)
+            != PackageManager.PERMISSION_GRANTED) {
+            status.text = "❌ Microphone permission নেই। KothaType app খুলে " +
+                "\"১. Microphone permission দিন\" চাপ দিয়ে Allow করুন, " +
+                "তারপর এখানে আবার 🎤 চাপ দিন"
+            return
+        }
         if (!SpeechRecognizer.isRecognitionAvailable(this)) {
-            status.text = "এই ফোনে speech recognition নেই (Google app লাগবে)"
+            status.text = "❌ এই ফোনে speech recognition পাওয়া যাচ্ছে না। " +
+                "Google app install/update করে আবার চেষ্টা করুন"
             return
         }
         if (recognizer == null) {
@@ -164,14 +190,45 @@ class KothaTypeImeService : InputMethodService(), RecognitionListener {
             putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, true)
             putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 1)
             putExtra(RecognizerIntent.EXTRA_PREFER_OFFLINE, false)
+            putExtra(RecognizerIntent.EXTRA_CALLING_PACKAGE, packageName)
         }
         listening = true
+        feedback()
         micButton.text = "🔴 শুনছি… থামাতে চাপ দিন"
         status.text = "বলুন (${mode.label})…"
-        recognizer?.startListening(intent)
+        try {
+            recognizer?.startListening(intent)
+        } catch (e: Exception) {
+            listening = false
+            micButton.text = "🎤 বলুন / Speak"
+            resetRecognizer()
+            status.text = "❌ Voice চালু করা যায়নি (${e.message}) — আবার 🎤 চাপ দিন"
+        }
+    }
+
+    /** Destroy and drop the recognizer so the next tap builds a fresh one. */
+    private fun resetRecognizer() {
+        try { recognizer?.destroy() } catch (_: Exception) { }
+        recognizer = null
+    }
+
+    private fun feedback() {
+        if (!settings.feedbackVibrationSound) return
+        try {
+            val vibrator = getSystemService(VIBRATOR_SERVICE) as Vibrator
+            if (Build.VERSION.SDK_INT >= 26) {
+                vibrator.vibrate(VibrationEffect.createOneShot(
+                    60, VibrationEffect.DEFAULT_AMPLITUDE))
+            } else {
+                @Suppress("DEPRECATION") vibrator.vibrate(60)
+            }
+            ToneGenerator(AudioManager.STREAM_NOTIFICATION, 60)
+                .startTone(ToneGenerator.TONE_PROP_BEEP, 120)
+        } catch (_: Exception) { }
     }
 
     private fun stopListening() {
+        feedback()
         recognizer?.stopListening()
         listening = false
         micButton.text = "🎤 বলুন / Speak"
@@ -186,7 +243,7 @@ class KothaTypeImeService : InputMethodService(), RecognitionListener {
         }
         ic.commitText("$trimmed ", 1)
         lastInserted = trimmed
-        HistoryStore.add(this, trimmed)
+        if (settings.historyEnabled) HistoryStore.add(this, trimmed)
         status.text = if (note.isNullOrEmpty()) "✓ $trimmed" else "✓ $trimmed\n$note"
     }
 
@@ -239,7 +296,7 @@ class KothaTypeImeService : InputMethodService(), RecognitionListener {
             return
         }
         parseVoiceCommand(text)?.let { handleCommand(it); return }
-        val cleaned = cleanupText(text)
+        val cleaned = cleanupText(text, settings.spokenPunctuation, settings.autoCapitalize)
         val direction = resolveDirection(translateMode, cleaned)
         if (direction == null) {
             // Normal dictation: exactly what was said, never translated.
@@ -247,7 +304,7 @@ class KothaTypeImeService : InputMethodService(), RecognitionListener {
         } else {
             status.text = "🌐 অনুবাদ হচ্ছে…"
             translator.translate(cleaned, direction) { output, translated, note ->
-                commitFinal(cleanupText(output),
+                commitFinal(cleanupText(output, settings.spokenPunctuation, settings.autoCapitalize),
                     if (translated) "🌐 ${direction.source} → ${direction.target}" else note)
             }
         }
@@ -257,7 +314,7 @@ class KothaTypeImeService : InputMethodService(), RecognitionListener {
         val text = partialResults
             ?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)
             ?.firstOrNull().orEmpty()
-        if (text.isNotEmpty()) {
+        if (text.isNotEmpty() && settings.showPartialResults) {
             status.text = "… $text"
             currentInputConnection?.setComposingText(text, 1)
         }
@@ -265,17 +322,12 @@ class KothaTypeImeService : InputMethodService(), RecognitionListener {
 
     override fun onError(error: Int) {
         listening = false
-        micButton.text = "🎤 বলুন / Speak"
+        if (::micButton.isInitialized) micButton.text = "🎤 বলুন / Speak"
         currentInputConnection?.finishComposingText()
-        status.text = when (error) {
-            SpeechRecognizer.ERROR_INSUFFICIENT_PERMISSIONS ->
-                "Microphone permission দিন: KothaType app খুলুন"
-            SpeechRecognizer.ERROR_NO_MATCH, SpeechRecognizer.ERROR_SPEECH_TIMEOUT ->
-                "কিছু শোনা যায়নি, আবার চেষ্টা করুন"
-            SpeechRecognizer.ERROR_NETWORK, SpeechRecognizer.ERROR_NETWORK_TIMEOUT ->
-                "Internet লাগবে speech recognition-এর জন্য"
-            else -> "Error ($error), আবার চেষ্টা করুন"
-        }
+        // Auto-recover: a failed recognizer often stays busy/dead, so
+        // destroy it; the next mic tap creates a fresh instance.
+        resetRecognizer()
+        if (::status.isInitialized) status.text = speechErrorMessage(error)
     }
 
     override fun onReadyForSpeech(params: Bundle?) {}

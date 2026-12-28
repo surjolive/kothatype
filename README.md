@@ -88,3 +88,16 @@ Install: `pip install -r windows/requirements.txt` then
 MIT — free and open source.
 
 **Developer: [surjolive](https://github.com/surjolive)**
+
+## 🔄 Auto-update / অটো-আপডেট
+
+Android app নিজে GitHub Releases থেকে নতুন version check করে (app খুললেই +
+🔄 Update check button)। নতুন APK থাকলে download হয়ে installer খুলবে —
+**Install button-টা একবার নিজে চাপ দিতে হবে, এটা Android-এর নিরাপত্তা
+নিয়ম, কোনো app-ই এটা এড়াতে পারে না।** Settings থেকে auto-update check
+বন্ধও করা যায়।
+
+The Android app checks GitHub Releases for a newer version on open (and via
+the 🔄 Update check button), downloads the APK, and opens the system
+installer. **You must tap Install once — that is an Android OS security
+rule no app can bypass.** Auto-update check can be turned off in ⚙ Settings.

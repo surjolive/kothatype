@@ -73,14 +73,20 @@ fun applySpokenPunctuation(text: String): String {
  * and the pronoun "I"; Bangla has no letter case and passes through apart
  * from spacing. Never adds punctuation the user did not say.
  */
-fun cleanupText(text: String): String {
-    var result = applySpokenPunctuation(text)
+fun cleanupText(
+    text: String,
+    spokenPunctuation: Boolean = true,
+    autoCapitalize: Boolean = true,
+): String {
+    var result = if (spokenPunctuation) applySpokenPunctuation(text) else text
     result = result.replace(Regex("""[ \t]+"""), " ")
     result = result.replace(Regex(""" +([,.!?।])"""), "$1")
     result = result.replace(Regex("""\n +"""), "\n")
-    result = result.replace(Regex("""\bi\b"""), "I")
-    result = Regex("""(^|[.!?।]\s+|\n\s*)([a-z])""").replace(result) {
-        it.groupValues[1] + it.groupValues[2].uppercase()
+    if (autoCapitalize) {
+        result = result.replace(Regex("""\bi\b"""), "I")
+        result = Regex("""(^|[.!?।]\s+|\n\s*)([a-z])""").replace(result) {
+            it.groupValues[1] + it.groupValues[2].uppercase()
+        }
     }
     result = result.replace(Regex("""([,.!?।])(?=[A-Za-z\u0980-\u09FF])"""), "$1 ")
     return result.trim()
