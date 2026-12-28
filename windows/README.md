@@ -3,7 +3,7 @@
 **Developer: SURJO LIVE (https://github.com/surjolive)**
 
 কথা বললেই type হবে — যেকোনো app-এ (Messenger, browser, notes) text
-field-এ cursor রেখে **Ctrl+Alt+Space** চেপে বাংলা, English বা हिन्दी বললেই
+field-এ cursor রেখে app window-র বড় **ON** button চেপে বাংলা, English বা हिन्दी বললেই
 লেখা হয়ে যাবে। Speak Bangla, English or Hindi and the text is typed into
 whatever field is focused, in any app.
 
@@ -13,11 +13,13 @@ whatever field is focused, in any app.
 
 ## Features / ফিচার
 
-- **Hidden/background mode:** app system tray-তে লুকিয়ে থাকে, কথা
-  বলার সময় screen-এ কোনো window দেখা যায় না। Tray icon + tooltip
-  দিয়ে listening বোঝা যায়। Double-click tray icon = dictate,
-  right-click = menu.
-- **Hotkeys:** `Ctrl+Alt+Space` বলুন/থামুন, `Ctrl+Alt+C` শেষটা কপি।
+- **App window (phone app-er moto):** EXE খুললেই KothaType window —
+  বড় ON/OFF button, setup ✅/❌, voice test, settings, history,
+  Developer: SURJO LIVE. ON করলে শুনতেই থাকে আর বললেই focused
+  field-এ type হয়, OFF করলে থামে। **কোনো hotkey নেই।**
+- **System tray:** window X চাপলে tray-তে যায় (বন্ধ হয় না), tray
+  icon click করলে window আবার খোলে, right-click menu: window খুলুন /
+  ON-OFF / শেষটা copy / update / quit.
 - **Offline speech:** whisper.cpp (whisper-rs) multilingual model
   `ggml-base` (~142 MB) প্রথমবার চালালে
   `%APPDATA%\KothaType\models`-এ download হয় (progress tray

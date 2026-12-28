@@ -26,20 +26,19 @@ there — Messenger, browser, Word, notes, any app. **Not browser-only.**
 | <img src="assets/screenshots/preview-setup.png" width="240"> | <img src="assets/screenshots/preview-keyboard.png" width="240"> | <img src="assets/screenshots/preview-settings.png" width="240"> |
 | ধাপ হয়ে গেলে সবুজ টিক ✅ | বাংলা / English / हिन्दी + 🌐 translator | সব toggle এক জায়গায় |
 
-**PC (Windows, Rust) — background tray + Ctrl+Alt+Space hotkey:**
+**PC (Windows, Rust) — app window, big ON/OFF button (no hotkey), X = tray-te jabe:**
 
 <img src="assets/screenshots/preview-pc.png" width="640">
 
-**Real screenshot — KothaType.exe running (tray menu open) / আসল screenshot — EXE run করা অবস্থায় tray menu:**
+**Real screenshot — KothaType.exe running (v1.5.0 app window) / আসল screenshot — EXE run করা অবস্থায় app window:**
 
-<img src="assets/screenshots/run-exe-tray-menu.png" width="640">
+<img src="assets/screenshots/run-exe-window.png" width="460">
 
-<img src="assets/screenshots/run-exe-full.png" width="640">
-
-> Taken by actually running `KothaType.exe` (v1.4.0) — it lives in the
-> system tray, right-click the tray icon for this menu (Bangla + English).
-> / EXE সত্যি run করে নেওয়া screenshot — tray icon-এ right-click করলে
-> বাংলা + English menu আসে।
+> Taken by actually running `KothaType.exe` (v1.5.0). ON chap dile
+> bollei type hobe, X chaple tray-te thakbe. Setup tick/cross,
+> voice test, settings — phone app-er motoi.
+> / EXE সত্যি run করে নেওয়া screenshot — ON করলে বললেই type হবে,
+> X চাপলে tray-তে থাকবে।
 
 ## ✨ Features / ফিচার
 
@@ -66,7 +65,7 @@ there — Messenger, browser, Word, notes, any app. **Not browser-only.**
 - **Auto-capitalization** for English sentences and the pronoun "I".
 - **Copy last + history:** last 20 dictations kept locally on the device
   only (Android: history in the app + 📋 button on the keyboard; Windows:
-  📋 button or **Ctrl+Alt+C**).
+  Sheshta copy button in the app window).
 - **✅ Green tick / ❌ red cross setup (Android):** each setup step shows
   ✅ when done and ❌ when not. / ধাপ হয়ে গেলে সবুজ টিক, না হলে লাল ক্রস।
 - **⚙ Settings (phone + PC):** default language, translator default,
@@ -76,13 +75,13 @@ there — Messenger, browser, Word, notes, any app. **Not browser-only.**
   version by itself (Android asks you to tap Install once — OS rule).
 - **🎤 Voice test (Android):** test your voice inside the app and see the
   exact result or error.
-- **🙈 Hidden background mode (Windows):** KothaType lives in the system
-  tray with no window on screen while you dictate — press
-  **Ctrl+Alt+Space**, speak, text appears in the focused field. The tray
-  tooltip shows listening state; right-click the tray icon for the menu
-  (dictate, language, translator, settings, copy last, quit),
-  double-click to dictate. / Windows-এ KothaType background-এ
-  লুকিয়ে থাকে — কথা বলার সময় স্ক্রিনে কোনো window দেখা যায় না।
+- **🖥 App window + ON/OFF button (Windows, no hotkey):** opening the
+  EXE shows the KothaType window like the phone app — big ON/OFF
+  button, setup ✅/❌, voice test, settings, history. ON = it keeps
+  listening and types everything you say into the focused field;
+  OFF stops. Closing the window (X) minimizes to the system tray,
+  tray click reopens it. / EXE খুললেই app window, ON করলে বললেই
+  type হবে, X চাপলে tray-তে থাকবে। কোনো hotkey নেই।
 
 ## 📱 Phone (Android) — `android/`
 KothaType is a voice keyboard. Build/install the APK (Android Studio →
@@ -93,15 +92,16 @@ Language button: বাংলা / English / हिन्दी / Auto. Separate
 
 ## 💻 PC (Windows) — `windows/` (Rust)
 PC version is **Rust** (phone stays **Kotlin** — an Android keyboard
-IME requires it). Runs hidden in the system tray (no window while
-dictating) + global hotkey **Ctrl+Alt+Space**. Click the field you
-want to type in, press the hotkey, speak Bangla/English/Hindi, and
-the text is pasted into the focused field. Speech is **offline**
+IME requires it). Opening the EXE shows the app window (like the
+phone app): press the big **ON** button, click the field you want
+to type in, speak Bangla/English/Hindi, and the text is pasted into
+the focused field — it keeps listening until you press OFF. No
+hotkey. Closing the window (X) minimizes to the system tray. Speech is **offline**
 whisper.cpp — the multilingual model (~142 MB) downloads once on
 first run to `%APPDATA%\KothaType\models`, then no internet is
-needed and audio never leaves the PC. Right-click the tray icon for
-language / translator / ⚙ Settings / update / quit; double-click to
-dictate. Build: `cd windows && cargo build --release`
+needed and audio never leaves the PC. Language / translator /
+⚙ Settings / history / update are inside the app window; tray
+right-click: open window / ON-OFF / copy last / update / quit. Build: `cd windows && cargo build --release`
 (`target\release\KothaType.exe`, icon embedded). See
 `windows/README.md`.
 
