@@ -1,6 +1,6 @@
 # KothaType for Android
 
-**Developer: [surjolive](https://github.com/surjolive)**
+**Developer: SURJO LIVE | Publisher: SURJO LIVE ([surjolive](https://github.com/surjolive))**
 
 A voice-typing **keyboard** (InputMethodService). Enable it once, then in
 any app tap a text field, press 🎤, speak **বাংলা, English or हिन्दी**,
@@ -67,4 +67,4 @@ For Play Store release (signed AAB) see [PLAY_STORE.md](PLAY_STORE.md).
   words); pick English/हिन्दी explicitly for pure English/Hindi.
 - Requires Android 8.0+ and a device with speech recognition available.
 
-**Developer: [surjolive](https://github.com/surjolive)**
+**Developer: SURJO LIVE | Publisher: SURJO LIVE ([surjolive](https://github.com/surjolive))**

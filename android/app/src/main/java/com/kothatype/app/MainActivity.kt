@@ -53,7 +53,7 @@ class MainActivity : AppCompatActivity(), RecognitionListener {
         }
         root.addView(TextView(this).apply {
             text = "KothaType — কথা বললেই type হবে\n" +
-                "Developer: surjolive (github.com/surjolive)\n\n" +
+                "Developer: SURJO LIVE | Publisher: SURJO LIVE (github.com/surjolive)\n\n" +
                 "যেকোনো app-এ (Messenger, browser, notes) text field-এ " +
                 "KothaType keyboard চালু করে 🎤 চাপ দিয়ে বাংলা বা English " +
                 "বললেই লেখা হয়ে যাবে। Normal mode-এ যা বলবেন, হুবহু " +
@@ -136,7 +136,7 @@ class MainActivity : AppCompatActivity(), RecognitionListener {
                 "ফোনের Google speech service দিয়ে হয় (internet লাগতে পারে)। " +
                 "Translator ফোনের ভিতরেই (ML Kit) অনুবাদ করে — লেখা বাইরে " +
                 "যায় না। History শুধু এই ফোনেই থাকে।\n\n" +
-                "Developer: surjolive — https://github.com/surjolive"
+                "Developer: SURJO LIVE | Publisher: SURJO LIVE — https://github.com/surjolive"
             textSize = 14f
         })
         setContentView(ScrollView(this).apply { addView(root) })

@@ -890,7 +890,7 @@ unsafe fn create_controls() {
 
     add_control(
         w!("STATIC"),
-        &format!("Developer: SURJO LIVE   |   Version {}", crate::VERSION),
+        &format!("Developer: SURJO LIVE  |  Publisher: SURJO LIVE  |  Version {}", crate::VERSION),
         STATIC_STYLE, x, 668, w, 20, IDC_FOOTER, bold,
     );
     add_control(

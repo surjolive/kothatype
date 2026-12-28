@@ -1,5 +1,5 @@
 //! Embed the app icon + version info into KothaType.exe (Windows).
-//! Developer: surjolive (https://github.com/surjolive)
+//! Developer: SURJO LIVE | Publisher: SURJO LIVE (https://github.com/surjolive)
 
 #[cfg(windows)]
 fn main() {
@@ -8,10 +8,11 @@ fn main() {
     res.set("ProductName", "KothaType");
     res.set(
         "FileDescription",
-        "KothaType — Bangla/English/Hindi voice typing (Developer: surjolive)",
+        "KothaType — Bangla/English/Hindi voice typing (Developer: SURJO LIVE, Publisher: SURJO LIVE)",
     );
-    res.set("CompanyName", "surjolive");
-    res.set("LegalCopyright", "Copyright (c) surjolive");
+    res.set("CompanyName", "SURJO LIVE");
+    res.set("Publisher", "SURJO LIVE");
+    res.set("LegalCopyright", "Copyright (c) SURJO LIVE");
     if let Err(e) = res.compile() {
         // Icon is polish; never fail the whole build for it.
         println!("cargo:warning=KothaType icon resource failed: {}", e);

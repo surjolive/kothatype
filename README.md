@@ -2,7 +2,7 @@
 
 # KothaType — কথা বললেই type হবে
 
-**Developer: SURJO LIVE ([surjolive](https://github.com/surjolive))**
+**Developer: SURJO LIVE | Publisher: SURJO LIVE ([surjolive](https://github.com/surjolive))**
 
 **KothaType** is system-wide voice typing for **PC (Windows)** and
 **phone (Android)**. Turn it on, tap/click any text field on screen,
@@ -130,7 +130,7 @@ right-click: open window / ON-OFF / copy last / update / quit. Build: `cd window
 ## License
 MIT — free and open source.
 
-**Developer: SURJO LIVE ([surjolive](https://github.com/surjolive))**
+**Developer: SURJO LIVE | Publisher: SURJO LIVE ([surjolive](https://github.com/surjolive))**
 
 ## 🔄 Auto-update / অটো-আপডেট
 

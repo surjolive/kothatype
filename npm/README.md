@@ -2,7 +2,7 @@
 
 # KothaType — Kotha bollei type hobe!
 
-**Developer: SURJO LIVE ([surjolive](https://github.com/surjolive))**
+**Developer: SURJO LIVE | Publisher: SURJO LIVE ([surjolive](https://github.com/surjolive))**
 
 **KothaType** is system-wide voice typing for **PC (Windows)** and
 **phone (Android)** in **Bangla, English and Hindi**. Turn it on, speak,
@@ -48,5 +48,6 @@ Or download directly from
 - GitHub: https://github.com/surjolive/kothatype
 - Releases: https://github.com/surjolive/kothatype/releases
 - Developer: **SURJO LIVE**
+- Publisher: **SURJO LIVE**
 
 MIT License.

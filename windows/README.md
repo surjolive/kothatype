@@ -1,6 +1,6 @@
 # KothaType for Windows — Rust version
 
-**Developer: SURJO LIVE (https://github.com/surjolive)**
+**Developer: SURJO LIVE | Publisher: SURJO LIVE (https://github.com/surjolive)**
 
 কথা বললেই type হবে — যেকোনো app-এ (Messenger, browser, notes) text
 field-এ cursor রেখে app window-র বড় **ON** button চেপে বাংলা, English বা हिन्दी বললেই
@@ -84,4 +84,4 @@ hidden tray mode।
 translation-এর জন্য Google-এর কাছে যায়। History/settings শুধু
 নিজের PC-তে থাকে।
 
-**Developer: SURJO LIVE (https://github.com/surjolive)**
+**Developer: SURJO LIVE | Publisher: SURJO LIVE (https://github.com/surjolive)**

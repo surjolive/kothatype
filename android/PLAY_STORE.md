@@ -1,6 +1,6 @@
 # KothaType — Play Store publish guide / প্লে স্টোরে প্রকাশের গাইড
 
-**Developer: [surjolive](https://github.com/surjolive)**
+**Developer: SURJO LIVE | Publisher: SURJO LIVE ([surjolive](https://github.com/surjolive))**
 
 ## ⚠️ আগে যা লাগবে (নিজে করতে হবে)
 
