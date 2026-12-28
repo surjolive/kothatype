@@ -1,5 +1,8 @@
 //! Speech recognition: offline whisper.cpp (whisper-rs) with the
-//! multilingual ggml-base model (~142 MB), downloaded on first run to
+//! multilingual ggml-small model (~466 MB;
+//! ggml-base wrote Bangla/Hindi in Urdu/Roman script, small writes
+//! correct Devanagari for Hindi and correct Bangla words, which
+//! Bangla mode converts to Bangla script -- see text.rs), downloaded on first run to
 //! %APPDATA%\KothaType\models. No API key, audio never leaves the PC.
 //! If the model is missing and cannot be downloaded, dictation reports
 //! an honest error instead of pretending.
@@ -12,11 +15,12 @@ use std::path::PathBuf;
 use crate::settings::app_data_dir;
 use crate::text::LanguageMode;
 
-pub const MODEL_NAME: &str = "ggml-base.bin";
+pub const MODEL_NAME: &str = "ggml-small.bin";
 pub const MODEL_URL: &str =
-    "https://huggingface.co/ggerganov/whisper.cpp/resolve/main/ggml-base.bin";
-/// ggml-base is ~142 MB; anything far smaller is a failed download.
-pub const MODEL_MIN_BYTES: u64 = 100_000_000;
+    "https://huggingface.co/ggerganov/whisper.cpp/resolve/main/ggml-small.bin";
+/// ggml-small is 487,601,967 bytes (~466 MB); anything far smaller
+/// is a failed download (e.g. an old ggml-base left in place).
+pub const MODEL_MIN_BYTES: u64 = 400_000_000;
 
 pub fn model_path() -> PathBuf {
     app_data_dir().join("models").join(MODEL_NAME)
@@ -128,8 +132,16 @@ impl Recognizer for WhisperRecognizer {
         let mut state = ctx
             .create_state()
             .map_err(|e| format!("Whisper state error: {}", e))?;
-        let mut params =
-            whisper_rs::FullParams::new(whisper_rs::SamplingStrategy::Greedy { best_of: 1 });
+        // Beam search, not greedy: tested 2026-12-28 on ggml-small,
+        // greedy garbled Bangla (". HARRIS JHABO") where beam-5 heard
+        // every word. Slower per phrase, but dictation that is wrong
+        // is worse than dictation that takes a few seconds.
+        let mut params = whisper_rs::FullParams::new(
+            whisper_rs::SamplingStrategy::BeamSearch {
+                beam_size: 5,
+                patience: -1.0,
+            },
+        );
         params.set_language(mode.whisper_language());
         params.set_translate(false);
         params.set_print_special(false);
@@ -144,10 +156,22 @@ impl Recognizer for WhisperRecognizer {
         for segment in state.as_iter() {
             text.push_str(&segment.to_string());
         }
-        Ok(text.trim().to_string())
+        let text = text.trim().to_string();
+        // Bangla speech comes back in Devanagari script (see
+        // text::devanagari_to_bangla). Convert in Bangla mode, and in
+        // Auto mode only when whisper itself detected Bangla, so real
+        // Hindi dictation keeps its Devanagari.
+        let detected_bn = whisper_rs::get_lang_id("bn")
+            .map(|id| state.full_lang_id_from_state() == id)
+            .unwrap_or(false);
+        if mode == LanguageMode::Bangla || (mode == LanguageMode::Auto && detected_bn) {
+            Ok(crate::text::devanagari_to_bangla(&text))
+        } else {
+            Ok(text)
+        }
     }
     fn backend_name(&self) -> &'static str {
-        "whisper.cpp ggml-base (offline)"
+        "whisper.cpp ggml-small (offline)"
     }
 }
 
@@ -187,7 +211,7 @@ mod tests {
     #[test]
     fn model_path_under_app_data() {
         let p = model_path();
-        assert!(p.ends_with("models/ggml-base.bin") || p.ends_with("models\\ggml-base.bin"));
+        assert!(p.ends_with("models/ggml-small.bin") || p.ends_with("models\\ggml-small.bin"));
     }
 
     #[test]

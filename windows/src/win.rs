@@ -453,10 +453,10 @@ fn ensure_model_with_status() -> Result<(), String> {
     if recognizer::model_ready() {
         return Ok(());
     }
-    set_status("Speech model download hocche... 0% (prothombar internet lagbe)");
+    set_status("Speech model download hocche... 0% (~466 MB, prothombar internet lagbe)");
     let progress = |pct: u32| {
         set_status(&format!(
-            "Speech model download hocche... {}% (prothombar internet lagbe)",
+            "Speech model download hocche... {}% (~466 MB, prothombar internet lagbe)",
             pct
         ));
     };
@@ -840,58 +840,63 @@ unsafe fn create_controls() {
     let bold = font_of(&FONT_BOLD);
     let normal = font_of(&FONT_NORMAL);
     let small = font_of(&FONT_SMALL);
-    let (x, w) = (14, 416);
-    let (half, x2) = (204, 226);
+    // Client area is ~524x761 (540x800 window minus caption/borders).
+    // Every row below fits inside it with margin: status gets two
+    // lines so long messages wrap instead of hiding under the ON
+    // button, checkbox columns are wide enough for their labels, and
+    // the bottom hint gets three full lines (v1.5.1 clipped all three).
+    let (x, w) = (16, 492);
+    let (half, x2) = (240, 268);
 
-    add_control(w!("STATIC"), "KothaType", STATIC_STYLE, x, 4, w, 36, IDC_TITLE, title);
+    add_control(w!("STATIC"), "KothaType", STATIC_STYLE, x, 6, w, 36, IDC_TITLE, title);
     add_control(
         w!("STATIC"),
         "Kotha bollei type hobe, jekono app-er text field-e",
-        STATIC_STYLE, x, 42, w, 20, IDC_SUBTITLE, normal,
+        STATIC_STYLE, x, 46, w, 20, IDC_SUBTITLE, normal,
     );
-    add_control(w!("STATIC"), "", STATIC_STYLE, x, 64, w, 22, IDC_STATUS, bold);
-    add_control(w!("BUTTON"), "", BUTTON_STYLE, x, 90, w, 46, ID_DICTATE, big);
+    add_control(w!("STATIC"), "", STATIC_STYLE, x, 70, w, 40, IDC_STATUS, bold);
+    add_control(w!("BUTTON"), "", BUTTON_STYLE, x, 116, w, 48, ID_DICTATE, big);
 
     add_control(
         w!("STATIC"),
         "Setup (tick = hoye geche, cross = baki ache):",
-        STATIC_STYLE, x, 144, w, 20, IDC_SETUP_HDR, bold,
+        STATIC_STYLE, x, 172, w, 20, IDC_SETUP_HDR, bold,
     );
-    add_control(w!("STATIC"), "", STATIC_STYLE, x, 166, w, 20, IDC_STEP_MIC, normal);
-    add_control(w!("STATIC"), "", STATIC_STYLE, x, 188, w, 20, IDC_STEP_MODEL, normal);
-    add_control(w!("STATIC"), "", STATIC_STYLE, x, 210, w, 20, IDC_STEP_TRAY, normal);
+    add_control(w!("STATIC"), "", STATIC_STYLE, x, 196, w, 20, IDC_STEP_MIC, normal);
+    add_control(w!("STATIC"), "", STATIC_STYLE, x, 218, w, 20, IDC_STEP_MODEL, normal);
+    add_control(w!("STATIC"), "", STATIC_STYLE, x, 240, w, 20, IDC_STEP_TRAY, normal);
 
-    add_control(w!("BUTTON"), "", BUTTON_STYLE, x, 234, w, 32, ID_VOICE_TEST, normal);
-    add_control(w!("BUTTON"), "", BUTTON_STYLE, x, 270, w, 32, ID_LANG_CYCLE, normal);
-    add_control(w!("BUTTON"), "", BUTTON_STYLE, x, 306, w, 32, ID_TR_CYCLE, normal);
+    add_control(w!("BUTTON"), "", BUTTON_STYLE, x, 266, w, 34, ID_VOICE_TEST, normal);
+    add_control(w!("BUTTON"), "", BUTTON_STYLE, x, 306, w, 34, ID_LANG_CYCLE, normal);
+    add_control(w!("BUTTON"), "", BUTTON_STYLE, x, 346, w, 34, ID_TR_CYCLE, normal);
 
-    add_control(w!("STATIC"), "Settings", STATIC_STYLE, x, 344, w, 20, IDC_SETTINGS_HDR, bold);
-    add_control(w!("BUTTON"), "Auto-update check", CHECK_STYLE, x, 366, 208, 20, ID_SET_AUTO_UPDATE, small);
-    add_control(w!("BUTTON"), "History rakhun", CHECK_STYLE, x2, 366, half, 20, ID_SET_HISTORY, small);
-    add_control(w!("BUTTON"), "Spoken punctuation (koma, dari)", CHECK_STYLE, x, 388, 208, 20, ID_SET_PUNCT, small);
-    add_control(w!("BUTTON"), "Auto-capitalization", CHECK_STYLE, x2, 388, half, 20, ID_SET_CAPS, small);
-    add_control(w!("BUTTON"), "Sound feedback (shobdo)", CHECK_STYLE, x, 410, 208, 20, ID_SET_SOUND, small);
+    add_control(w!("STATIC"), "Settings", STATIC_STYLE, x, 388, w, 20, IDC_SETTINGS_HDR, bold);
+    add_control(w!("BUTTON"), "Auto-update check", CHECK_STYLE, x, 412, half, 22, ID_SET_AUTO_UPDATE, small);
+    add_control(w!("BUTTON"), "History rakhun", CHECK_STYLE, x2, 412, half, 22, ID_SET_HISTORY, small);
+    add_control(w!("BUTTON"), "Punctuation (koma, dari)", CHECK_STYLE, x, 436, half, 22, ID_SET_PUNCT, small);
+    add_control(w!("BUTTON"), "Auto-capitalization", CHECK_STYLE, x2, 436, half, 22, ID_SET_CAPS, small);
+    add_control(w!("BUTTON"), "Sound feedback (shobdo)", CHECK_STYLE, x, 460, half, 22, ID_SET_SOUND, small);
 
     add_control(
         w!("STATIC"),
         "Shesh lekha / History",
-        STATIC_STYLE, x, 434, w, 20, IDC_HISTORY_HDR, bold,
+        STATIC_STYLE, x, 490, w, 20, IDC_HISTORY_HDR, bold,
     );
-    add_control(w!("LISTBOX"), "", LIST_STYLE, x, 456, w, 54, IDC_HISTORY_LIST, small);
-    add_control(w!("BUTTON"), "Sheshta copy / Copy last", BUTTON_STYLE, x, 514, half, 32, ID_COPY_LAST, normal);
-    add_control(w!("BUTTON"), "History muchun", BUTTON_STYLE, x2, 514, half, 32, ID_CLEAR_HISTORY, normal);
-    add_control(w!("BUTTON"), "Update check", BUTTON_STYLE, x, 550, half, 32, ID_UPDATE_CHECK, normal);
-    add_control(w!("BUTTON"), "Update install", BUTTON_STYLE, x2, 550, half, 32, ID_UPDATE_INSTALL, normal);
+    add_control(w!("LISTBOX"), "", LIST_STYLE, x, 514, w, 66, IDC_HISTORY_LIST, small);
+    add_control(w!("BUTTON"), "Sheshta copy / Copy last", BUTTON_STYLE, x, 586, half, 34, ID_COPY_LAST, normal);
+    add_control(w!("BUTTON"), "History muchun", BUTTON_STYLE, x2, 586, half, 34, ID_CLEAR_HISTORY, normal);
+    add_control(w!("BUTTON"), "Update check", BUTTON_STYLE, x, 626, half, 34, ID_UPDATE_CHECK, normal);
+    add_control(w!("BUTTON"), "Update install", BUTTON_STYLE, x2, 626, half, 34, ID_UPDATE_INSTALL, normal);
 
     add_control(
         w!("STATIC"),
         &format!("Developer: SURJO LIVE   |   Version {}", crate::VERSION),
-        STATIC_STYLE, x, 590, w, 20, IDC_FOOTER, bold,
+        STATIC_STYLE, x, 668, w, 20, IDC_FOOTER, bold,
     );
     add_control(
         w!("STATIC"),
         "F9 chaple ON/OFF. ON kore jekono jaygay click kore bolun. Window X chaple tray-te thakbe, bondho hobe na; tray icon-e click korle abar khulbe.",
-        STATIC_STYLE, x, 612, w, 36, IDC_HINT, small,
+        STATIC_STYLE, x, 692, w, 52, IDC_HINT, small,
     );
 }
 
@@ -965,7 +970,7 @@ fn refresh_ui() {
             if model_ok {
                 "\u{2705} 2. Speech model ready (offline cholbe)"
             } else {
-                "\u{274C} 2. Speech model download hoyni, ON chaple download hobe"
+                "\u{274C} 2. Speech model download hoyni, ON chaple ~466 MB download hobe"
             },
         );
         set_control_text(IDC_STEP_TRAY, "\u{2705} 3. App cholche (tray-teo ache)");
@@ -1344,8 +1349,8 @@ pub fn run() {
             style,
             CW_USEDEFAULT,
             CW_USEDEFAULT,
-            460,
-            686,
+            540,
+            800,
             None,
             None,
             instance,

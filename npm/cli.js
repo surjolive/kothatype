@@ -9,7 +9,7 @@ const fs = require('fs');
 const path = require('path');
 const https = require('https');
 
-const VERSION = '1.4.0';
+const VERSION = require('./package.json').version;
 const REPO = 'https://github.com/surjolive/kothatype';
 const EXE_URL = REPO + '/releases/latest/download/KothaType.exe';
 const APK_URL = REPO + '/releases/latest/download/KothaType.apk';
@@ -118,7 +118,7 @@ async function main() {
   if (name.endsWith('.exe')) {
     console.log('   Run it — it lives hidden in the system tray.');
     console.log('   Press Ctrl+Alt+Space, speak (Bangla/English/Hindi), text appears.');
-    console.log('   First run downloads the offline speech model (~142 MB), then works offline.');
+    console.log('   First run downloads the offline speech model (~466 MB, Bangla/Hindi script-er jonno boro model), then works offline.');
   } else {
     console.log('   Copy it to your Android phone and install.');
     console.log('   Open KothaType, follow the 3 setup steps (green tick ✅ = done).');

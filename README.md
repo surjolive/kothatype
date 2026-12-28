@@ -97,7 +97,7 @@ phone app): press the big **ON** button, click the field you want
 to type in, speak Bangla/English/Hindi, and the text is pasted into
 the focused field — it keeps listening until you press OFF. No
 F9 key. Closing the window (X) minimizes to the system tray. Speech is **offline**
-whisper.cpp — the multilingual model (~142 MB) downloads once on
+whisper.cpp — the multilingual ggml-small model (~466 MB) downloads once on
 first run to `%APPDATA%\KothaType\models`, then no internet is
 needed and audio never leaves the PC. Language / translator /
 ⚙ Settings / history / update are inside the app window; tray

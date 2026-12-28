@@ -21,7 +21,7 @@ whatever field is focused, in any app.
   icon click করলে window আবার খোলে, right-click menu: window খুলুন /
   ON-OFF / শেষটা copy / update / quit.
 - **Offline speech:** whisper.cpp (whisper-rs) multilingual model
-  `ggml-base` (~142 MB) প্রথমবার চালালে
+  `ggml-small` (~466 MB) প্রথমবার চালালে
   `%APPDATA%\KothaType\models`-এ download হয় (progress tray
   tooltip-এ), তারপর internet ছাড়াই চলে, audio PC-র বাইরে যায় না।
   Model download না হলে app সৎভাবে error জানায়, ভুয়া লেখা বসায় না।

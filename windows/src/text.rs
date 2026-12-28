@@ -103,6 +103,48 @@ impl TranslateMode {
     }
 }
 
+/// Whisper (even ggml-small, tested 2026-12-28) hears Bangla words
+/// correctly but writes them in Devanagari script:
+/// "আমি আজ স্কুলে যাব" came back as "आमी आज स्कूले जाबो".
+/// Devanagari and Bengali Unicode blocks are parallel (offset 0x80)
+/// for almost every letter/sign, so Bangla-mode output can be
+/// converted deterministically to Bangla script:
+/// "आमी आज स्कूले जाबो" -> "আমী আজ স্কূলে জাবো".
+/// Non-Devanagari characters (already-Bangla, English, punctuation)
+/// pass through unchanged, so this is safe on mixed output.
+pub fn devanagari_to_bangla(text: &str) -> String {
+    let mut out = String::with_capacity(text.len());
+    for c in text.chars() {
+        match c {
+            // Letters with no Bengali counterpart at +0x80.
+            '\u{0935}' => out.push('\u{09AC}'), // व VA -> ব BA (Bangla has no va/ba split)
+            '\u{0931}' => out.push('\u{09B0}'), // ऱ RRA -> র RA
+            '\u{0933}' | '\u{0934}' => out.push('\u{09B2}'), // ळ/ऴ -> ল LA
+            '\u{0929}' => out.push('\u{09A8}'), // ऩ NNNA -> ন NA
+            '\u{090D}' | '\u{090E}' => out.push('\u{098F}'), // ऍ/ऎ -> এ E
+            '\u{0911}' | '\u{0912}' => out.push('\u{0993}'), // ऑ/ऒ -> ও O
+            '\u{0904}' => out.push('\u{0985}'), // ऄ short a -> অ A
+            '\u{0950}' => out.push_str("\u{0993}\u{0981}"), // ॐ OM -> ওঁ
+            // Precomposed nukta letters -> Bengali base + nukta (or the
+            // Bengali precomposed form where one exists).
+            '\u{0958}' => out.push_str("\u{0995}\u{09BC}"), // क़ QA
+            '\u{0959}' => out.push_str("\u{0996}\u{09BC}"), // ख़ KHHA
+            '\u{095A}' => out.push_str("\u{0997}\u{09BC}"), // ग़ GHHA
+            '\u{095B}' => out.push_str("\u{099C}\u{09BC}"), // ज़ ZA
+            '\u{095E}' => out.push_str("\u{09AB}\u{09BC}"), // फ़ FA
+            // Danda is shared: Bengali text uses U+0964 itself.
+            '\u{0964}' | '\u{0965}' => out.push(c),
+            // The parallel range: vowels, consonants, matras, virama,
+            // nukta, digits, anusvara/candrabindu/visarga, ড়/ঢ়/য়.
+            '\u{0901}'..='\u{0963}' | '\u{0966}'..='\u{096F}' => {
+                out.push(char::from_u32(c as u32 + 0x80).unwrap_or(c));
+            }
+            _ => out.push(c),
+        }
+    }
+    out
+}
+
 pub fn is_bangla_char(c: char) -> bool {
     ('\u{0980}'..='\u{09FF}').contains(&c)
 }
@@ -382,4 +424,17 @@ mod tests {
         assert_eq!(detect_script("42"), "none");
         assert_eq!(detect_script("मैं ठीक हूँ"), "hi");
     }
+    #[test]
+    fn devanagari_to_bangla_script() {
+        // Exact ggml-small output for spoken "আমি আজ স্কুলে যাব".
+        assert_eq!(
+            devanagari_to_bangla("\u{0906}\u{092E}\u{0940} \u{0906}\u{091C} \u{0938}\u{094D}\u{0915}\u{0942}\u{0932}\u{0947} \u{091C}\u{093E}\u{092C}\u{094B}"),
+            "আমী আজ স্কূলে জাবো"
+        );
+        // Already-Bangla / English / punctuation pass through.
+        assert_eq!(devanagari_to_bangla("আমি hello।"), "আমি hello।");
+        // व -> ব, digits, danda kept.
+        assert_eq!(devanagari_to_bangla("\u{0935}\u{0967}\u{0968}"), "ব১২");
+    }
+
 }

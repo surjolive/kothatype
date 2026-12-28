@@ -1,6 +1,6 @@
 [package]
 name = "kothatype"
-version = "1.5.1"
+version = "1.5.2"
 edition = "2021"
 description = "KothaType for Windows (Rust): system-wide Bangla/English voice typing. Developer: surjolive"
 license = "MIT"
@@ -16,7 +16,7 @@ path = "src/main.rs"
 [features]
 default = ["whisper"]
 # Offline speech recognition via whisper.cpp (whisper-rs). The model
-# (ggml-base, ~142 MB, multilingual) is downloaded on first run to
+# (ggml-small, ~466 MB, multilingual) is downloaded on first run to
 # %APPDATA%\KothaType\models -- it is not bundled in the EXE.
 whisper = ["dep:whisper-rs"]
 

@@ -539,7 +539,7 @@ dependencies = [
 
 [[package]]
 name = "kothatype"
-version = "1.5.1"
+version = "1.5.2"
 dependencies = [
  "cpal",
  "serde",
