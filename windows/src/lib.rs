@@ -2,7 +2,7 @@
 //! voice typing. A proper app window (mirroring the phone setup
 //! screen) with a big ON/OFF button: ON keeps listening and types
 //! everything spoken into whatever text field is focused, in any
-//! app, until OFF. No keyboard shortcut. Closing the window hides
+//! app, until OFF. F9 toggles ON/OFF anywhere. Closing the window hides
 //! it to the system tray.
 //!
 //! Phone version stays Kotlin (Android IME requires it); PC version

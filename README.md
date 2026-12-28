@@ -26,7 +26,7 @@ there — Messenger, browser, Word, notes, any app. **Not browser-only.**
 | <img src="assets/screenshots/preview-setup.png" width="240"> | <img src="assets/screenshots/preview-keyboard.png" width="240"> | <img src="assets/screenshots/preview-settings.png" width="240"> |
 | ধাপ হয়ে গেলে সবুজ টিক ✅ | বাংলা / English / हिन्दी + 🌐 translator | সব toggle এক জায়গায় |
 
-**PC (Windows, Rust) — app window, big ON/OFF button (no hotkey), X = tray-te jabe:**
+**PC (Windows, Rust) — app window, big ON/OFF button + F9 key, X = tray-te jabe:**
 
 <img src="assets/screenshots/preview-pc.png" width="640">
 
@@ -75,13 +75,13 @@ there — Messenger, browser, Word, notes, any app. **Not browser-only.**
   version by itself (Android asks you to tap Install once — OS rule).
 - **🎤 Voice test (Android):** test your voice inside the app and see the
   exact result or error.
-- **🖥 App window + ON/OFF button (Windows, no hotkey):** opening the
+- **🖥 App window + ON/OFF button + F9 toggle (Windows):** opening the
   EXE shows the KothaType window like the phone app — big ON/OFF
   button, setup ✅/❌, voice test, settings, history. ON = it keeps
   listening and types everything you say into the focused field;
   OFF stops. Closing the window (X) minimizes to the system tray,
   tray click reopens it. / EXE খুললেই app window, ON করলে বললেই
-  type হবে, X চাপলে tray-তে থাকবে। কোনো hotkey নেই।
+  type হবে, X চাপলে tray-তে থাকবে। F9 চাপলেও ON/OFF হবে।
 
 ## 📱 Phone (Android) — `android/`
 KothaType is a voice keyboard. Build/install the APK (Android Studio →
@@ -96,7 +96,7 @@ IME requires it). Opening the EXE shows the app window (like the
 phone app): press the big **ON** button, click the field you want
 to type in, speak Bangla/English/Hindi, and the text is pasted into
 the focused field — it keeps listening until you press OFF. No
-hotkey. Closing the window (X) minimizes to the system tray. Speech is **offline**
+F9 key. Closing the window (X) minimizes to the system tray. Speech is **offline**
 whisper.cpp — the multilingual model (~142 MB) downloads once on
 first run to `%APPDATA%\KothaType\models`, then no internet is
 needed and audio never leaves the PC. Language / translator /

@@ -1,8 +1,9 @@
 //! Windows shell: a proper app window (mirroring the Android
-//! MainActivity setup screen) plus a system tray icon. There is NO
-//! keyboard shortcut: press the big ON button and KothaType keeps
-//! listening, typing everything spoken into the focused text field
-//! of whatever app is in front, until OFF is pressed. Closing the
+//! MainActivity setup screen) plus a system tray icon. Press the big
+//! ON button -- or the rarely used F9 key anywhere -- and KothaType
+//! keeps listening, typing everything spoken into the focused text
+//! field of whatever app is in front, until OFF/F9 is pressed again.
+//! Closing the
 //! window (X) only hides it to the tray; Quit lives in the tray menu.
 //! All UI labels are Banglish (Latin script), like the user speaks.
 //!
@@ -26,8 +27,9 @@ use windows::Win32::System::LibraryLoader::GetModuleHandleW;
 use windows::Win32::System::Memory::{GlobalAlloc, GlobalLock, GlobalUnlock, GMEM_MOVEABLE};
 use windows::Win32::System::Threading::CreateMutexW;
 use windows::Win32::UI::Input::KeyboardAndMouse::{
-    EnableWindow, SendInput, INPUT, INPUT_0, INPUT_KEYBOARD, KEYBDINPUT, KEYEVENTF_KEYUP,
-    VIRTUAL_KEY, VK_BACK, VK_CONTROL, VK_V,
+    EnableWindow, RegisterHotKey, SendInput, UnregisterHotKey, HOT_KEY_MODIFIERS, INPUT, INPUT_0,
+    INPUT_KEYBOARD, KEYBDINPUT, KEYEVENTF_KEYUP, MOD_NOREPEAT, VIRTUAL_KEY, VK_BACK, VK_CONTROL,
+    VK_F9, VK_V,
 };
 use windows::Win32::UI::Shell::{
     Shell_NotifyIconW, NIF_ICON, NIF_INFO, NIF_MESSAGE, NIF_TIP, NIIF_INFO, NIM_ADD, NIM_DELETE,
@@ -42,7 +44,8 @@ use windows::Win32::UI::WindowsAndMessaging::{
     LB_ADDSTRING, LB_RESETCONTENT, MB_ICONASTERISK, MF_SEPARATOR, MF_STRING, MSG, SW_HIDE, SW_SHOW,
     HICON, TPM_BOTTOMALIGN, TPM_LEFTALIGN, TPM_RIGHTBUTTON, WINDOW_EX_STYLE, WINDOW_STYLE,
     WM_APP,
-    WM_CLOSE, WM_COMMAND, WM_CTLCOLORSTATIC, WM_DESTROY, WM_LBUTTONDBLCLK, WM_LBUTTONUP, WM_NULL,
+    WM_CLOSE, WM_COMMAND, WM_CTLCOLORSTATIC, WM_DESTROY, WM_HOTKEY, WM_LBUTTONDBLCLK, WM_LBUTTONUP,
+    WM_NULL,
     WM_RBUTTONUP, WM_SETFONT, WNDCLASSW, WS_BORDER, WS_CHILD, WS_MAXIMIZEBOX, WS_OVERLAPPEDWINDOW,
     WS_TABSTOP, WS_THICKFRAME, WS_VISIBLE, WS_VSCROLL,
 };
@@ -61,6 +64,8 @@ const WM_TRAY: u32 = WM_APP + 1;
 /// they change state; the UI thread re-reads state and repaints.
 const WM_REFRESH: u32 = WM_APP + 2;
 const CF_UNICODETEXT: u32 = 13;
+/// Global F9 toggle hotkey id (RegisterHotKey / WM_HOTKEY wParam).
+const HOTKEY_ID_F9: i32 = 1;
 
 // Command IDs, shared by window controls and the tray menu.
 const ID_DICTATE: usize = 100; // big ON/OFF button + tray toggle
@@ -775,6 +780,7 @@ fn quit() {
         let _ = updater::schedule_self_replace(&path);
     }
     unsafe {
+        let _ = UnregisterHotKey(hwnd(), HOTKEY_ID_F9);
         let data = tray_data();
         let _ = Shell_NotifyIconW(NIM_DELETE, &data);
         PostQuitMessage(0);
@@ -884,7 +890,7 @@ unsafe fn create_controls() {
     );
     add_control(
         w!("STATIC"),
-        "ON kore jekono jaygay click kore bolun. Window X chaple tray-te thakbe, bondho hobe na; tray icon-e click korle abar khulbe.",
+        "F9 chaple ON/OFF. ON kore jekono jaygay click kore bolun. Window X chaple tray-te thakbe, bondho hobe na; tray icon-e click korle abar khulbe.",
         STATIC_STYLE, x, 612, w, 36, IDC_HINT, small,
     );
 }
@@ -1075,9 +1081,9 @@ fn show_menu() {
             MF_STRING.0,
             ID_DICTATE,
             if listening {
-                "OFF korun / Stop listening"
+                "OFF korun / Stop listening (F9)"
             } else {
-                "ON korun / Start listening"
+                "ON korun / Start listening (F9)"
             },
         );
         append(menu, MF_STRING.0, ID_COPY_LAST, "Sheshta copy / Copy last");
@@ -1213,6 +1219,14 @@ extern "system" fn wnd_proc(window: HWND, msg: u32, wparam: WPARAM, lparam: LPAR
                 handle_ui_command(wparam.0 & 0xFFFF);
                 LRESULT(0)
             }
+            WM_HOTKEY => {
+                // F9 anywhere toggles ON/OFF, same as the big button.
+                if wparam.0 as i32 == HOTKEY_ID_F9 {
+                    toggle_dictation();
+                    post_refresh();
+                }
+                LRESULT(0)
+            }
             WM_CLOSE => {
                 // X only hides to the tray; the app keeps running.
                 let _ = ShowWindow(window, SW_HIDE);
@@ -1339,6 +1353,15 @@ pub fn run() {
         )
         .expect("KothaType: failed to create main window");
         HWND_RAW.store(window.0 as isize, Ordering::SeqCst);
+        // F9 (rarely used) toggles ON/OFF from anywhere; MOD_NOREPEAT
+        // so holding the key down does not flap ON/OFF. If another app
+        // already owns F9 this fails quietly and the button still works.
+        let _ = RegisterHotKey(
+            window,
+            HOTKEY_ID_F9,
+            HOT_KEY_MODIFIERS(MOD_NOREPEAT.0),
+            VK_F9.0 as u32,
+        );
         create_controls();
 
         let mut data = tray_data();

@@ -16,7 +16,7 @@ whatever field is focused, in any app.
 - **App window (phone app-er moto):** EXE খুললেই KothaType window —
   বড় ON/OFF button, setup ✅/❌, voice test, settings, history,
   Developer: SURJO LIVE. ON করলে শুনতেই থাকে আর বললেই focused
-  field-এ type হয়, OFF করলে থামে। **কোনো hotkey নেই।**
+  field-এ type হয়, OFF করলে থামে। **F9 চাপলেও ON/OFF হবে।**
 - **System tray:** window X চাপলে tray-তে যায় (বন্ধ হয় না), tray
   icon click করলে window আবার খোলে, right-click menu: window খুলুন /
   ON-OFF / শেষটা copy / update / quit.
