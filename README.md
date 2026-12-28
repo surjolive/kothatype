@@ -1,3 +1,5 @@
+<p align="center"><img src="assets/logo.png" alt="KothaType logo" width="180"></p>
+
 # KothaType — কথা বললেই type হবে
 
 **Developer: [surjolive](https://github.com/surjolive)**
