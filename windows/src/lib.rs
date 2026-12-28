@@ -1,9 +1,12 @@
-//! KothaType (Rust) for Windows: system-wide Bangla/English voice
-//! typing. Hidden in the system tray, Ctrl+Alt+Space to dictate into
-//! whatever text field is focused, in any app.
+//! KothaType (Rust) for Windows: system-wide Bangla/English/Hindi
+//! voice typing. A proper app window (mirroring the phone setup
+//! screen) with a big ON/OFF button: ON keeps listening and types
+//! everything spoken into whatever text field is focused, in any
+//! app, until OFF. No keyboard shortcut. Closing the window hides
+//! it to the system tray.
 //!
 //! Phone version stays Kotlin (Android IME requires it); PC version
-//! is Rust. Developer: surjolive (https://github.com/surjolive)
+//! is Rust. Developer: SURJO LIVE (https://github.com/surjolive)
 
 pub mod audio;
 pub mod history;
