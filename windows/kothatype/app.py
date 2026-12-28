@@ -22,6 +22,12 @@ Voice commands: "delete last" / "মুছে ফেলো", "copy last" / "ক�
 Copy-last shortcut: Ctrl+Alt+C. Recent dictations are kept in a local
 history file (last 20, this PC only).
 
+Auto-update: on startup KothaType checks GitHub Releases in the
+background; a newer KothaType.exe is downloaded automatically and a
+tray balloon announces it. Install it from the tray menu
+("⬇ Update install করো") or just quit — a downloaded update installs
+and relaunches the new version on quit.
+
 Developer: surjolive (https://github.com/surjolive)
 """
 from __future__ import annotations
@@ -32,15 +38,19 @@ from .text_insert import cleanup_text, ensure_spacing, parse_voice_command
 from .translator import TranslateMode, maybe_translate
 from .history import HistoryStore
 from .tray import TrayIcon, TrayState, close_action, decide_start_hidden, parse_args
-from . import win_insert
+from . import updater, win_insert
+from . import __version__
 
 HOTKEY = "ctrl+alt+space"
 COPY_HOTKEY = "ctrl+alt+c"
 DEVELOPER = "Developer: surjolive (github.com/surjolive)"
 
 class KothaTypeApp:
-    def __init__(self, start_hidden: bool = True):
+    def __init__(self, start_hidden: bool = True, auto_update: bool = True):
         self.mode = LanguageMode.AUTO
+        self.pending_update = None      # UpdateInfo, once downloaded
+        self.downloaded_update = None   # Path of the new EXE
+        self._update_busy = False
         self.translate_mode = TranslateMode.OFF  # dictation first, always
         self.recognizer = Recognizer()
         self.history = HistoryStore()
@@ -65,7 +75,7 @@ class KothaTypeApp:
         self.copy_btn.pack(padx=8, pady=2, fill="x")
         self.status = tk.Label(
             self.root,
-            text=f"Hotkey: {HOTKEY}  •  Copy last: {COPY_HOTKEY}",
+            text=f"v{__version__}  •  Hotkey: {HOTKEY}  •  Copy last: {COPY_HOTKEY}",
             wraplength=240)
         self.status.pack(padx=8, pady=(2, 2))
         tk.Label(self.root, text=DEVELOPER, font=("Segoe UI", 8),
@@ -83,6 +93,9 @@ class KothaTypeApp:
                 "copy_last": lambda: self.root.after(0, self.copy_last),
                 "show_window": lambda: self.root.after(0, self.show_window),
                 "hide_window": lambda: self.root.after(0, self.hide_window),
+                "check_update": lambda: self.root.after(
+                    0, lambda: self.check_update(manual=True)),
+                "install_update": lambda: self.root.after(0, self.install_update),
                 "quit": lambda: self.root.after(0, self.quit),
             },
             state=TrayState(language_label=self.mode.label,
@@ -96,6 +109,9 @@ class KothaTypeApp:
             self.root.withdraw()  # hidden in tray; hotkeys still work
         self.root.protocol("WM_DELETE_WINDOW", self._on_close)
         self._register_hotkeys()
+        if auto_update:
+            # Quiet background check; never blocks startup or dictation.
+            self.check_update(manual=False)
 
     def _register_hotkeys(self):
         try:
@@ -133,7 +149,85 @@ class KothaTypeApp:
         else:
             self.quit()
 
+    # -- auto-update ---------------------------------------------------
+    def check_update(self, manual: bool = False):
+        """Background: check GitHub, auto-download a newer EXE, balloon
+        when ready. Manual checks also report 'up to date'/errors."""
+        if self._update_busy:
+            if manual:
+                self._set_status("🔄 Update check চলছে…", notify=True)
+            return
+        self._update_busy = True
+        threading.Thread(target=self._update_worker, args=(manual,),
+                         daemon=True, name="kothatype-update").start()
+
+    def _update_worker(self, manual: bool):
+        try:
+            result = updater.check_for_update()
+            if result.status == "update" and result.info is not None:
+                info = result.info
+                self.root.after(0, self._set_status,
+                                f"⬇ নতুন update পাওয়া গেছে v{info.version} — "
+                                "download হচ্ছে…", True)
+                path = updater.download_update(info)
+                self.root.after(0, self._update_downloaded, info, path)
+            elif manual:
+                # Up to date / no release / offline: tell the user.
+                self.root.after(0, self._set_status, result.message, True,
+                                result.status == "error")
+            # Silent startup check: nothing to report, stay quiet.
+        except Exception as exc:  # download failed etc.; never crash
+            if manual:
+                self.root.after(0, self._set_status,
+                                f"Update download হয়নি: {exc}", True, True)
+        finally:
+            self._update_busy = False
+
+    def _update_downloaded(self, info, path):
+        self.pending_update = info
+        self.downloaded_update = path
+        self.tray.update(update_version=info.version)
+        self._set_status(
+            f"⬇ নতুন update v{info.version} download হয়ে গেছে। Tray menu "
+            "থেকে 'Update install করো' চাপ দিলে, অথবা Quit করলেই "
+            "automatic install হয়ে নতুন version চালু হবে।", notify=True)
+
+    def install_update(self):
+        """Replace this EXE with the downloaded one and relaunch."""
+        if self.downloaded_update is None:
+            self._set_status("কোনো update download করা নেই — আগে "
+                             "🔄 Update check করো।", notify=True)
+            self.check_update(manual=True)
+            return
+        if not updater.is_frozen():
+            # Dev mode: never replace the Python interpreter.
+            version = self.pending_update.version if self.pending_update else "?"
+            self._set_status(
+                f"নতুন version v{version} আছে, কিন্তু এটা dev mode "
+                "(source থেকে চলছে) — EXE build-এ automatic install হবে।",
+                notify=True)
+            return
+        try:
+            updater.schedule_self_replace(self.downloaded_update)
+        except Exception as exc:
+            self._set_status(f"Update install শুরু হয়নি: {exc}",
+                             notify=True, error=True)
+            return
+        self.downloaded_update = None  # script owns it now
+        self._exit()
+
     def quit(self):
+        # A downloaded update installs (and relaunches the new version)
+        # on quit, so updating needs no extra step.
+        if self.downloaded_update is not None and updater.is_frozen():
+            try:
+                updater.schedule_self_replace(self.downloaded_update)
+                self.downloaded_update = None
+            except Exception:
+                pass  # quit normally; update retries next launch
+        self._exit()
+
+    def _exit(self):
         try:
             import keyboard
             keyboard.unhook_all_hotkeys()

@@ -231,7 +231,8 @@ class HiddenAppTests(unittest.TestCase):
             import kothatype.app as app_module
             with mock.patch.object(app_module, "TrayIcon",
                                    return_value=fake_tray):
-                app = app_module.KothaTypeApp(start_hidden=start_hidden)
+                app = app_module.KothaTypeApp(start_hidden=start_hidden,
+                                              auto_update=False)
         app._fake_tray = fake_tray
         app._fake_keyboard = fake_keyboard
         return app
@@ -271,3 +272,129 @@ class HiddenAppTests(unittest.TestCase):
         app._on_close()
         self.assertFalse(app.window_visible)
         self.assertNotIn(("destroy",), app.root.calls)
+
+import io, json, tempfile, urllib.error
+from pathlib import Path
+from kothatype import updater
+from kothatype.tray import CMD_CHECK_UPDATE, CMD_INSTALL_UPDATE
+
+class _FakeResponse(io.BytesIO):
+    def __enter__(self): return self
+    def __exit__(self, *args): self.close()
+
+def _release_opener(payload, capture=None):
+    def opener(request, timeout=None):
+        if capture is not None:
+            capture.append(request)
+        return _FakeResponse(json.dumps(payload).encode("utf-8"))
+    return opener
+
+def _release(tag, assets=None):
+    return {"tag_name": tag,
+            "html_url": f"https://github.com/surjolive/kothatype/releases/{tag}",
+            "assets": assets if assets is not None else [
+                {"name": "KothaType.apk", "size": 10,
+                 "browser_download_url": "https://example.test/KothaType.apk"},
+                {"name": "KothaType.exe", "size": 4,
+                 "browser_download_url": "https://example.test/KothaType.exe"}]}
+
+class UpdaterTests(unittest.TestCase):
+    def test_version_compare(self):
+        self.assertEqual(updater.parse_version("v1.3.0"), (1, 3, 0))
+        self.assertEqual(updater.parse_version("1.3"), (1, 3))
+        self.assertEqual(updater.parse_version("garbage"), ())
+        self.assertTrue(updater.is_newer("v1.3.0", "1.2.0"))
+        self.assertTrue(updater.is_newer("v2.0", "1.9.9"))
+        self.assertFalse(updater.is_newer("v1.2.0", "1.2.0"))
+        self.assertFalse(updater.is_newer("v1.1.9", "1.2.0"))
+        self.assertFalse(updater.is_newer("", "1.2.0"))
+
+    def test_newer_release_selects_exe_asset(self):
+        seen = []
+        result = updater.check_for_update(
+            current="1.2.0", opener=_release_opener(_release("v1.3.0"), seen))
+        self.assertEqual(result.status, "update")
+        self.assertEqual(result.info.version, "1.3.0")
+        self.assertTrue(result.info.download_url.endswith("KothaType.exe"))
+        self.assertEqual(result.info.size, 4)
+        # GitHub API needs a User-Agent; we must send one.
+        self.assertIn("KothaType", seen[0].get_header("User-agent"))
+
+    def test_current_and_older_are_up_to_date(self):
+        for tag in ("v1.2.0", "v1.1.0"):
+            result = updater.check_for_update(
+                current="1.2.0", opener=_release_opener(_release(tag)))
+            self.assertEqual(result.status, "current", tag)
+            self.assertIsNone(result.info)
+
+    def test_no_release_and_offline_never_raise(self):
+        def not_found(request, timeout=None):
+            raise urllib.error.HTTPError(request.full_url, 404, "nf", {}, None)
+        self.assertEqual(updater.check_for_update(opener=not_found).status,
+                         "no_release")
+        def offline(request, timeout=None):
+            raise urllib.error.URLError("no internet")
+        self.assertEqual(updater.check_for_update(opener=offline).status,
+                         "error")
+
+    def test_newer_without_exe_asset_is_error(self):
+        payload = _release("v9.9.9", assets=[
+            {"name": "KothaType.apk", "size": 1,
+             "browser_download_url": "https://example.test/KothaType.apk"}])
+        result = updater.check_for_update(
+            current="1.2.0", opener=_release_opener(payload))
+        self.assertEqual(result.status, "error")
+
+    def test_download_verifies_size(self):
+        info = updater.UpdateInfo("1.3.0", "v1.3.0",
+                                  "https://example.test/KothaType.exe", size=4)
+        with tempfile.TemporaryDirectory() as tmp:
+            path = updater.download_update(
+                info, dest_dir=tmp,
+                opener=lambda req, timeout=None: _FakeResponse(b"EXE!"))
+            self.assertEqual(path.read_bytes(), b"EXE!")
+            bad = updater.UpdateInfo("1.3.0", "v1.3.0", info.download_url,
+                                     size=99)
+            with self.assertRaises(IOError):
+                updater.download_update(
+                    bad, dest_dir=tmp,
+                    opener=lambda req, timeout=None: _FakeResponse(b"EXE!"))
+
+    def test_dev_mode_never_replaces(self):
+        # Not frozen (source/dev): scheduling a replace is a no-op and
+        # must never touch sys.executable (the Python interpreter).
+        self.assertFalse(updater.is_frozen())
+        self.assertIsNone(updater.schedule_self_replace("new.exe"))
+
+    def test_replace_script_waits_replaces_relaunches(self):
+        script = updater.build_replace_script(
+            r"C:\Temp\KothaType-1.3.0.exe", r"C:\Apps\KothaType.exe", 4242)
+        self.assertIn("4242", script)
+        self.assertIn(r'copy /Y "C:\Temp\KothaType-1.3.0.exe" '
+                      r'"C:\Apps\KothaType.exe"', script)
+        self.assertIn(r'start "" "C:\Apps\KothaType.exe"', script)
+        self.assertIn('del "%~f0"', script)
+
+    def test_tray_menu_update_items(self):
+        plain = dict((c, l) for c, l in TrayState().menu_items() if c)
+        self.assertIn(CMD_CHECK_UPDATE, plain)
+        self.assertNotIn(CMD_INSTALL_UPDATE, plain)
+        ready = dict((c, l) for c, l in
+                     TrayState(update_version="1.3.0").menu_items() if c)
+        self.assertIn("1.3.0", ready[CMD_INSTALL_UPDATE])
+        for cmd in (CMD_CHECK_UPDATE, CMD_INSTALL_UPDATE):
+            self.assertIn(cmd, COMMAND_CALLBACKS)
+
+    def test_app_update_downloaded_then_dev_install_reports(self):
+        app = HiddenAppTests()._make_app()
+        info = updater.UpdateInfo("1.3.0", "v1.3.0",
+                                  "https://example.test/KothaType.exe")
+        app._update_downloaded(info, Path("KothaType-1.3.0.exe"))
+        app._fake_tray.update.assert_any_call(update_version="1.3.0")
+        app._fake_tray.balloon.assert_called()  # "নতুন update" balloon
+        # Dev mode install: reports, does not exit or replace anything.
+        app.install_update()
+        self.assertNotIn(("destroy",), app.root.calls)
+        # Quit with a pending update in dev mode just quits.
+        app.quit()
+        self.assertIn(("destroy",), app.root.calls)

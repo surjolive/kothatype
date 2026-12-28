@@ -25,6 +25,25 @@ balloon instead of a popup window.
 - If the tray icon cannot be created, KothaType falls back to showing
   its window so it is never unreachable.
 
+## Automatic update / অটোমেটিক আপডেট
+- KothaType starts, then quietly checks GitHub Releases
+  (`surjolive/kothatype`) in the background — dictation is never blocked.
+- If a newer version is published, the new `KothaType.exe` downloads
+  automatically and a tray balloon announces it
+  ("⬇ নতুন update … download হয়ে গেছে").
+- Install it either way: right-click the tray icon →
+  **⬇ Update install করো**, or simply **Quit** — a downloaded update
+  installs on quit and the new version relaunches by itself (hidden in
+  the tray, as usual). No manual download/install needed.
+- Tray menu **🔄 Update check** checks right now and reports the result.
+- Offline or no release yet: nothing happens, no error popup; it tries
+  again next launch. Running from source (dev mode) only reports that
+  an update exists — it never replaces your Python.
+
+বাংলায়: নতুন version প্রকাশ হলেই PC-র app নিজে নিজে download করে
+নেবে; tray menu থেকে install চাপ দিলে, অথবা Quit করলেই, automatic
+update হয়ে নতুন version চালু হয়ে যাবে।
+
 ## Install (from source)
 1. Install Python 3.11+ from python.org (tick "Add to PATH").
 2. `pip install -r requirements.txt`

@@ -28,6 +28,8 @@ CMD_COPY_LAST = 1004
 CMD_SHOW_WINDOW = 1005
 CMD_HIDE_WINDOW = 1006
 CMD_QUIT = 1007
+CMD_CHECK_UPDATE = 1008
+CMD_INSTALL_UPDATE = 1009
 
 # Callback names the app registers for each menu command.
 COMMAND_CALLBACKS = {
@@ -38,6 +40,8 @@ COMMAND_CALLBACKS = {
     CMD_SHOW_WINDOW: "show_window",
     CMD_HIDE_WINDOW: "hide_window",
     CMD_QUIT: "quit",
+    CMD_CHECK_UPDATE: "check_update",
+    CMD_INSTALL_UPDATE: "install_update",
 }
 
 
@@ -48,6 +52,7 @@ class TrayState:
     window_visible: bool = False
     language_label: str = ""
     translate_label: str = ""
+    update_version: str = ""  # downloaded update waiting to install
 
     def tooltip(self) -> str:
         if self.listening:
@@ -70,8 +75,12 @@ class TrayState:
             (CMD_CYCLE_TRANSLATE,
              f"Translator: {self.translate_label}".rstrip(": ")),
             (CMD_COPY_LAST, "📋 শেষটা কপি / Copy last (Ctrl+Alt+C)"),
-            (None, None),
+            (CMD_CHECK_UPDATE, "🔄 Update check"),
         ]
+        if self.update_version:
+            items.append((CMD_INSTALL_UPDATE,
+                          f"⬇ Update install করো (v{self.update_version})"))
+        items.append((None, None))
         if self.window_visible:
             items.append((CMD_HIDE_WINDOW, "🙈 Window লুকাও / Hide window"))
         else:
