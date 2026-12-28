@@ -17,9 +17,9 @@ there — Messenger, browser, Word, notes, any app. **Not browser-only.**
 ## 📸 Screenshots / স্ক্রিনশট
 
 > Preview images below are design previews (প্রিভিউ ছবি) showing how the
-> app looks and works; the last one is a real setup screenshot from a phone.
+> app looks and works.
 > নিচের ছবিগুলো প্রিভিউ — app দেখতে কেমন আর কীভাবে কাজ করে তা বোঝানোর
-> জন্য; শেষেরটা ফোন থেকে নেওয়া আসল setup screenshot।
+> জন্য।
 
 | Setup ✅ / সেটআপ | Voice keyboard / ভয়েস কীবোর্ড | Settings / সেটিংস |
 |---|---|---|
@@ -29,10 +29,6 @@ there — Messenger, browser, Word, notes, any app. **Not browser-only.**
 **PC (Windows, Rust) — background tray + Ctrl+Alt+Space hotkey:**
 
 <img src="assets/screenshots/preview-pc.png" width="640">
-
-**Real setup screenshot / আসল setup screenshot (phone):**
-
-<img src="assets/screenshots/real-setup.jpg" width="240">
 
 ## ✨ Features / ফিচার
 
