@@ -36,6 +36,15 @@ there — Messenger, browser, Word, notes, any app. **Not browser-only.**
 - **Copy last + history:** last 20 dictations kept locally on the device
   only (Android: history in the app + 📋 button on the keyboard; Windows:
   📋 button or **Ctrl+Alt+C**).
+- **✅ Green tick / ❌ red cross setup (Android):** each setup step shows
+  ✅ when done and ❌ when not. / ধাপ হয়ে গেলে সবুজ টিক, না হলে লাল ক্রস।
+- **⚙ Settings (phone + PC):** default language, translator default,
+  auto-update on/off, history on/off + clear, spoken punctuation,
+  auto-capitalization, theme, sound/vibration feedback.
+- **🔄 Auto-update:** the app checks GitHub Releases and downloads the new
+  version by itself (Android asks you to tap Install once — OS rule).
+- **🎤 Voice test (Android):** test your voice inside the app and see the
+  exact result or error.
 - **🙈 Hidden background mode (Windows):** KothaType lives in the system
   tray with no window on screen while you dictate — press
   **Ctrl+Alt+Space**, speak, text appears in the focused field. The tray
