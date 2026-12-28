@@ -37,10 +37,9 @@ there — Messenger, browser, Word, notes, any app. **Not browser-only.**
 <img src="assets/screenshots/run-exe-full.png" width="640">
 
 > Taken by actually running `KothaType.exe` (v1.4.0) — it lives in the
-> system tray, right-click the tray icon for this menu. Bangla text shows
-> as boxes in this test environment due to missing fonts; on a real
-> Windows PC it renders normally. / EXE সত্যি run করে নেওয়া screenshot —
-> tray icon-এ right-click করলে এই menu আসে।
+> system tray, right-click the tray icon for this menu (Bangla + English).
+> / EXE সত্যি run করে নেওয়া screenshot — tray icon-এ right-click করলে
+> বাংলা + English menu আসে।
 
 ## ✨ Features / ফিচার
 
