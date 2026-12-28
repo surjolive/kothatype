@@ -2,7 +2,7 @@
 
 # KothaType — কথা বললেই type হবে
 
-**Developer: [surjolive](https://github.com/surjolive)**
+**Developer: SURJO LIVE ([surjolive](https://github.com/surjolive))**
 
 **KothaType** is system-wide voice typing for **PC (Windows)** and
 **phone (Android)**. Turn it on, tap/click any text field on screen,
@@ -103,7 +103,7 @@ dictate. Build: `cd windows && cargo build --release`
 ## License
 MIT — free and open source.
 
-**Developer: [surjolive](https://github.com/surjolive)**
+**Developer: SURJO LIVE ([surjolive](https://github.com/surjolive))**
 
 ## 🔄 Auto-update / অটো-আপডেট
 
