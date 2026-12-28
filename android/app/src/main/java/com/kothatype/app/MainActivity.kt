@@ -103,6 +103,10 @@ class MainActivity : AppCompatActivity(), RecognitionListener {
             }
         })
         root.addView(Button(this).apply {
+            text = "📥 Offline language pack download (বাংলা/English/हिन्दी)"
+            setOnClickListener { openOfflineSpeechSettings() }
+        })
+        root.addView(Button(this).apply {
             text = "📋 শেষ লেখাটা কপি করুন / Copy last"
             setOnClickListener { copyLast() }
         })
@@ -123,7 +127,9 @@ class MainActivity : AppCompatActivity(), RecognitionListener {
         historyView = TextView(this).apply { textSize = 15f }
         root.addView(historyView)
         root.addView(TextView(this).apply {
-            text = "\nVoice command: \"মুছে ফেলো\" / \"delete last\", " +
+            text = "\nApp খুলতে বলুন: \"YouTube খোলো\" / \"ইউটিউব খোলো\" / " +
+                "\"open WhatsApp\" — ফোনের যেকোনো app খুলবে। " +
+                "Voice command: \"মুছে ফেলো\" / \"delete last\" / \"मिटा दो\", " +
                 "\"কপি করো\" / \"copy last\", \"নতুন লাইন\" / \"new line\"। " +
                 "যতিচিহ্ন: \"কমা\", \"দাঁড়ি\", \"comma\", \"full stop\"।\n\n" +
                 "Privacy: কোনো API key লাগে না। Speech recognition " +
@@ -216,8 +222,9 @@ class MainActivity : AppCompatActivity(), RecognitionListener {
         val intent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
             putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL,
                 RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
-            putExtra(RecognizerIntent.EXTRA_LANGUAGE, "bn-BD")
-            putExtra(RecognizerIntent.EXTRA_LANGUAGE_PREFERENCE, "bn-BD")
+            putExtra(RecognizerIntent.EXTRA_LANGUAGE, settings.defaultLanguage.localeTag)
+            putExtra(RecognizerIntent.EXTRA_LANGUAGE_PREFERENCE, settings.defaultLanguage.localeTag)
+            putExtra(RecognizerIntent.EXTRA_PREFER_OFFLINE, settings.offlineVoice)
             putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, true)
             putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 1)
             putExtra(RecognizerIntent.EXTRA_CALLING_PACKAGE, packageName)
@@ -248,6 +255,14 @@ class MainActivity : AppCompatActivity(), RecognitionListener {
         val text = results
             ?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)
             ?.firstOrNull()?.trim().orEmpty()
+        val spokenApp = parseOpenAppCommand(text)
+        if (spokenApp != null) {
+            val opened = launchAppByVoice(this, spokenApp)
+            endVoiceTest(
+                if (opened != null) "🚀 $opened খোলা হচ্ছে…"
+                else "❌ \"$spokenApp\" নামে কোনো app পাওয়া যায়নি")
+            return
+        }
         endVoiceTest(
             if (text.isEmpty()) "❌ কিছু শোনা যায়নি — আবার চেষ্টা করুন"
             else "✅ Voice কাজ করছে! শুনেছি: \"$text\"")
@@ -261,7 +276,7 @@ class MainActivity : AppCompatActivity(), RecognitionListener {
     }
 
     override fun onError(error: Int) {
-        endVoiceTest("❌ Voice test fail: ${speechErrorMessage(error)}")
+        endVoiceTest("❌ Voice test fail: ${speechErrorMessage(error, settings.offlineVoice)}")
     }
 
     override fun onReadyForSpeech(params: Bundle?) {}
@@ -378,6 +393,13 @@ class MainActivity : AppCompatActivity(), RecognitionListener {
             }
         })
         add(Button(this).apply {
+            text = "📴 Offline voice (internet ছাড়া): ${onOff(settings.offlineVoice)}"
+            setOnClickListener {
+                settings = settings.copy(offlineVoice = !settings.offlineVoice)
+                saveSettings()
+            }
+        })
+        add(Button(this).apply {
             text = "Partial results দেখানো: ${onOff(settings.showPartialResults)}"
             setOnClickListener {
                 settings = settings.copy(
@@ -406,6 +428,24 @@ class MainActivity : AppCompatActivity(), RecognitionListener {
         val clipboard = getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
         clipboard.setPrimaryClip(ClipData.newPlainText("KothaType", text))
         Toast.makeText(this, "📋 কপি হয়েছে: $text", Toast.LENGTH_SHORT).show()
+    }
+
+    /** Open system voice-input settings where offline speech language
+     *  packs (বাংলা / English / हिन्दी) can be downloaded. */
+    private fun openOfflineSpeechSettings() {
+        val intents = listOf(
+            Intent(AndroidSettings.ACTION_VOICE_INPUT_SETTINGS),
+            Intent(AndroidSettings.ACTION_SETTINGS),
+        )
+        for (intent in intents) {
+            try {
+                startActivity(intent)
+                Toast.makeText(this,
+                    "Offline speech recognition-এ বাংলা/English/हिन्दी pack download করুন",
+                    Toast.LENGTH_LONG).show()
+                return
+            } catch (_: Exception) { }
+        }
     }
 
     private fun requestMic() {

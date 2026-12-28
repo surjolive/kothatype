@@ -9,7 +9,7 @@ import com.google.mlkit.nl.translate.Translator
 import com.google.mlkit.nl.translate.TranslatorOptions
 
 /**
- * On-device Bangla <-> English translation with ML Kit Translate.
+ * On-device Bangla <-> English / Bangla <-> Hindi translation (ML Kit).
  * Free, no API key. The bn/en language models (~30 MB each) download once
  * (internet needed that first time); after that translation works offline
  * on the phone and the text never leaves the device.
@@ -22,8 +22,11 @@ class TranslatorEngine {
 
     private val translators = mutableMapOf<TranslateDirection, Translator>()
 
-    private fun languageOf(code: String): String =
-        if (code == "bn") TranslateLanguage.BENGALI else TranslateLanguage.ENGLISH
+    private fun languageOf(code: String): String = when (code) {
+        "bn" -> TranslateLanguage.BENGALI
+        "hi" -> TranslateLanguage.HINDI
+        else -> TranslateLanguage.ENGLISH
+    }
 
     private fun translatorFor(direction: TranslateDirection): Translator =
         translators.getOrPut(direction) {
@@ -62,15 +65,19 @@ class TranslatorEngine {
             .addOnFailureListener { callback(false, it.message) }
     }
 
-    /** Download both directions (bn->en and en->bn), e.g. from setup. */
+    /** Download all directions (bn<->en, bn<->hi), e.g. from setup. */
     fun downloadAllModels(callback: (Boolean, String?) -> Unit) {
-        downloadModels(TranslateDirection("bn", "en")) { okBn, errBn ->
-            if (!okBn) {
-                callback(false, errBn)
-            } else {
-                downloadModels(TranslateDirection("en", "bn"), callback)
+        val directions = listOf(
+            TranslateDirection("bn", "en"), TranslateDirection("en", "bn"),
+            TranslateDirection("bn", "hi"), TranslateDirection("hi", "bn"),
+        )
+        fun next(index: Int) {
+            if (index >= directions.size) { callback(true, null); return }
+            downloadModels(directions[index]) { ok, err ->
+                if (!ok) callback(false, err) else next(index + 1)
             }
         }
+        next(0)
     }
 
     /**

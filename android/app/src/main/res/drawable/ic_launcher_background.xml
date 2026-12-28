@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Adaptive-icon background: dark backdrop matching the approved
+     neon logo (assets/logo.png), so the inset foreground blends in. -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android"
+    android:shape="rectangle">
+    <gradient
+        android:startColor="#120024"
+        android:centerColor="#0A0018"
+        android:endColor="#001A12"
+        android:angle="135" />
+</shape>

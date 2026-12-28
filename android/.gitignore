@@ -1,0 +1,10 @@
+# Signing secrets — never commit (see PLAY_STORE.md)
+keystore.properties
+*.jks
+*.keystore
+# Local build state
+.gradle/
+local.properties
+app/build/
+*.apk
+*.aab

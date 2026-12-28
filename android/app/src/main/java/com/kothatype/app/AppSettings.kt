@@ -19,6 +19,9 @@ data class Settings(
     val feedbackVibrationSound: Boolean = true,
     val darkTheme: Boolean = false,
     val showPartialResults: Boolean = true,
+    /** Prefer on-device (offline) speech recognition when a language
+     *  pack is installed; falls back with a Bangla hint otherwise. */
+    val offlineVoice: Boolean = true,
 )
 
 object AppSettings {
@@ -40,6 +43,7 @@ object AppSettings {
             feedbackVibrationSound = p.getBoolean("feedback_vibration_sound", true),
             darkTheme = p.getBoolean("dark_theme", false),
             showPartialResults = p.getBoolean("show_partial_results", true),
+            offlineVoice = p.getBoolean("offline_voice", true),
         )
     }
 
@@ -54,6 +58,7 @@ object AppSettings {
             .putBoolean("feedback_vibration_sound", s.feedbackVibrationSound)
             .putBoolean("dark_theme", s.darkTheme)
             .putBoolean("show_partial_results", s.showPartialResults)
+            .putBoolean("offline_voice", s.offlineVoice)
             .apply()
     }
 }

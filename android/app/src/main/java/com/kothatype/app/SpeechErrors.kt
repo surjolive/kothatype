@@ -8,7 +8,20 @@ import android.speech.SpeechRecognizer
  *
  * Developer: surjolive (https://github.com/surjolive)
  */
-fun speechErrorMessage(error: Int): String = when (error) {
+fun speechErrorMessage(error: Int, offlineVoice: Boolean = false): String =
+    baseSpeechErrorMessage(error) + if (offlineVoice && error in listOf(
+        SpeechRecognizer.ERROR_NETWORK,
+        SpeechRecognizer.ERROR_NETWORK_TIMEOUT,
+        SpeechRecognizer.ERROR_LANGUAGE_UNAVAILABLE,
+        SpeechRecognizer.ERROR_LANGUAGE_NOT_SUPPORTED,
+        SpeechRecognizer.ERROR_SERVER,
+    )) {
+        "\nOffline voice চালু আছে — এই ভাষার offline pack ফোনে না থাকলে " +
+            "KothaType app থেকে \"Offline language pack\" download করুন, " +
+            "বা Settings-এ Offline voice বন্ধ করে internet দিয়ে বলুন"
+    } else ""
+
+private fun baseSpeechErrorMessage(error: Int): String = when (error) {
     SpeechRecognizer.ERROR_INSUFFICIENT_PERMISSIONS ->
         "🎤 Microphone permission নেই। KothaType app খুলে " +
             "\"১. Microphone permission দিন\" চাপ দিয়ে Allow করুন"

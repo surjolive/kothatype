@@ -146,7 +146,8 @@ class KothaTypeImeService : InputMethodService(), RecognitionListener {
                 "(প্রথমবার model download-এ internet লাগবে)"
         }
         // Warm up the models as soon as a direction is chosen.
-        resolveDirection(translateMode, "আমি")?.let { translator.downloadModels(it) }
+        val sample = if (translateMode == TranslateMode.HI_TO_BN) "मैं" else "আমি"
+        resolveDirection(translateMode, sample)?.let { translator.downloadModels(it) }
         if (translateMode == TranslateMode.AUTO) {
             translator.downloadModels(TranslateDirection("en", "bn"))
         }
@@ -189,7 +190,9 @@ class KothaTypeImeService : InputMethodService(), RecognitionListener {
             putExtra(RecognizerIntent.EXTRA_LANGUAGE_PREFERENCE, mode.localeTag)
             putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, true)
             putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 1)
-            putExtra(RecognizerIntent.EXTRA_PREFER_OFFLINE, false)
+            // Offline voice setting: prefer on-device recognition when
+            // a language pack is installed (bn/en/hi).
+            putExtra(RecognizerIntent.EXTRA_PREFER_OFFLINE, settings.offlineVoice)
             putExtra(RecognizerIntent.EXTRA_CALLING_PACKAGE, packageName)
         }
         listening = true
@@ -295,6 +298,14 @@ class KothaTypeImeService : InputMethodService(), RecognitionListener {
             status.text = "কিছু শোনা যায়নি, আবার চেষ্টা করুন"
             return
         }
+        // Voice-open apps: "YouTube খোলো" / "open YouTube" launches the
+        // app instead of typing. Only an exact open-pattern matches.
+        parseOpenAppCommand(text)?.let { spoken ->
+            val opened = launchAppByVoice(this, spoken)
+            status.text = if (opened != null) "🚀 $opened খোলা হচ্ছে…"
+                else "❌ \"$spoken\" নামে কোনো app পাওয়া যায়নি"
+            return
+        }
         parseVoiceCommand(text)?.let { handleCommand(it); return }
         val cleaned = cleanupText(text, settings.spokenPunctuation, settings.autoCapitalize)
         val direction = resolveDirection(translateMode, cleaned)
@@ -327,7 +338,8 @@ class KothaTypeImeService : InputMethodService(), RecognitionListener {
         // Auto-recover: a failed recognizer often stays busy/dead, so
         // destroy it; the next mic tap creates a fresh instance.
         resetRecognizer()
-        if (::status.isInitialized) status.text = speechErrorMessage(error)
+        if (::status.isInitialized) status.text =
+            speechErrorMessage(error, settings.offlineVoice)
     }
 
     override fun onReadyForSpeech(params: Bundle?) {}

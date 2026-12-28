@@ -26,10 +26,29 @@ class TextToolsTest {
         assertNull(resolveDirection(TranslateMode.AUTO, "123"))
     }
 
+    @Test fun hindiDirections() {
+        assertEquals(TranslateDirection("bn", "hi"),
+            resolveDirection(TranslateMode.BN_TO_HI, "যেকোনো"))
+        assertEquals(TranslateDirection("hi", "bn"),
+            resolveDirection(TranslateMode.HI_TO_BN, "कुछ भी"))
+        assertEquals("hi", detectScript("मैं ठीक हूँ"))
+        assertEquals(TranslateDirection("hi", "bn"),
+            resolveDirection(TranslateMode.AUTO, "मैं ठीक हूँ"))
+    }
+
     @Test fun translateModeCycleReturnsToOff() {
         var mode = TranslateMode.OFF
-        repeat(4) { mode = mode.next() }
+        repeat(6) { mode = mode.next() }
         assertEquals(TranslateMode.OFF, mode)
+    }
+
+    @Test fun hindiVoiceCommandsAndPunctuation() {
+        assertEquals(VoiceCommand.DELETE_LAST, parseVoiceCommand("मिटा दो"))
+        assertEquals(VoiceCommand.COPY_LAST, parseVoiceCommand("कॉपी करो"))
+        assertEquals(VoiceCommand.NEW_LINE, parseVoiceCommand("नई लाइन"))
+        assertEquals(VoiceCommand.TRANSLATE_ON, parseVoiceCommand("अनुवाद चालू करो"))
+        assertEquals(VoiceCommand.TRANSLATE_OFF, parseVoiceCommand("अनुवाद बंद करो"))
+        assertEquals("मैं ठीक हूँ।", cleanupText("मैं ठीक हूँ पूर्ण विराम"))
     }
 
     @Test fun spokenPunctuation() {
