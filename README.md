@@ -14,6 +14,26 @@ there — Messenger, browser, Word, notes, any app. **Not browser-only.**
 লেখা হয়ে যাবে — যেকোনো app-এ। শুধু browser-এর জন্য নয়।
 
 
+## 📸 Screenshots / স্ক্রিনশট
+
+> Preview images below are design previews (প্রিভিউ ছবি) showing how the
+> app looks and works; the last one is a real setup screenshot from a phone.
+> নিচের ছবিগুলো প্রিভিউ — app দেখতে কেমন আর কীভাবে কাজ করে তা বোঝানোর
+> জন্য; শেষেরটা ফোন থেকে নেওয়া আসল setup screenshot।
+
+| Setup ✅ / সেটআপ | Voice keyboard / ভয়েস কীবোর্ড | Settings / সেটিংস |
+|---|---|---|
+| <img src="assets/screenshots/preview-setup.png" width="240"> | <img src="assets/screenshots/preview-keyboard.png" width="240"> | <img src="assets/screenshots/preview-settings.png" width="240"> |
+| ধাপ হয়ে গেলে সবুজ টিক ✅ | বাংলা / English / हिन्दी + 🌐 translator | সব toggle এক জায়গায় |
+
+**PC (Windows, Rust) — background tray + Ctrl+Alt+Space hotkey:**
+
+<img src="assets/screenshots/preview-pc.png" width="640">
+
+**Real setup screenshot / আসল setup screenshot (phone):**
+
+<img src="assets/screenshots/real-setup.jpg" width="240">
+
 ## ✨ Features / ফিচার
 
 - **Normal dictation (default):** writes exactly what you say, in the
