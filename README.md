@@ -1,5 +1,7 @@
 # KothaType — কথা বললেই type হবে
 
+**Developer: [surjolive](https://github.com/surjolive)**
+
 **KothaType** is system-wide voice typing for **PC (Windows)** and
 **phone (Android)**. Turn it on, tap/click any text field on screen,
 speak in **Bangla or English**, and the text is automatically typed/pasted
@@ -9,12 +11,36 @@ there — Messenger, browser, Word, notes, any app. **Not browser-only.**
 স্ক্রিনের যেকোনো text field-এ click/tap করে বাংলা বা English বললেই
 লেখা হয়ে যাবে — যেকোনো app-এ। শুধু browser-এর জন্য নয়।
 
+
+## ✨ Features / ফিচার
+
+- **Normal dictation (default):** writes exactly what you say, in the
+  language you said it — Bangla stays Bangla, English stays English.
+  Nothing is translated. / Normal mode-এ যা বলবেন, হুবহু সেই ভাষাতেই
+  লেখা হবে, অনুবাদ হবে না।
+- **🌐 Translator mode (separate, OFF by default):** turn it on with the
+  🌐 button (or say "অনুবাদ চালু করো" / "translate mode on") and speak
+  Bangla to get English text inserted, or speak English to get Bangla.
+  Auto ⇄ detects the spoken language and inserts the other one.
+  Android translates on-device with ML Kit (models download once, first
+  time needs internet; then it works offline). Windows uses Google
+  Translate's free no-key endpoint (internet needed; if offline, the
+  original text is inserted instead — dictation never breaks).
+- **Voice commands:** "delete last" / "মুছে ফেলো", "copy last" /
+  "কপি করো", "new line" / "নতুন লাইন", "অনুবাদ চালু/বন্ধ করো".
+- **Spoken punctuation:** comma, full stop, question mark, কমা, দাঁড়ি,
+  প্রশ্নবোধক, নতুন লাইন.
+- **Auto-capitalization** for English sentences and the pronoun "I".
+- **Copy last + history:** last 20 dictations kept locally on the device
+  only (Android: history in the app + 📋 button on the keyboard; Windows:
+  📋 button or **Ctrl+Alt+C**).
+
 ## 📱 Phone (Android) — `android/`
 KothaType is a voice keyboard. Build/install the APK (Android Studio →
 `assembleDebug`), open the app and follow the 3 steps: microphone
 permission → enable KothaType keyboard in Settings → select it. Then in
 any app: tap a text field → 🎤 → speak → text appears.
-Language button: বাংলা / English / Auto. See `android/README.md`.
+Language button: বাংলা / English / Auto. Separate 🌐 Translator button (OFF by default). See `android/README.md`.
 
 ## 💻 PC (Windows) — `windows/`
 Floating always-on-top mic button + global hotkey **Ctrl+Alt+Space**.
@@ -25,12 +51,16 @@ Install: `pip install -r windows/requirements.txt` then
 `python windows/build_exe.py`. See `windows/README.md`.
 
 ## 🔒 Privacy / গোপনীয়তা
-- No API key, no account, no tracking. KothaType stores nothing.
+- No API key, no account, no tracking. The only thing stored is your
+  last 20 dictations, locally on your own device, for copy-last/history.
 - Android uses the phone's built-in Google speech service; Windows uses
   Google's free speech endpoint by default — in both cases audio is
   processed by that speech service and internet is usually required.
 - Windows offline option: install `faster-whisper` and recognition runs
   fully on your PC.
+- Translator: Android (ML Kit) translates on the phone after a one-time
+  model download; Windows sends the dictated text (not audio) to Google
+  Translate's free endpoint, only while Translator mode is on.
 
 ## ⚠️ Honest limitations
 - Speech quality depends on mic, noise, and the speech service; Bangla
@@ -46,3 +76,5 @@ Install: `pip install -r windows/requirements.txt` then
 
 ## License
 MIT — free and open source.
+
+**Developer: [surjolive](https://github.com/surjolive)**

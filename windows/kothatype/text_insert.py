@@ -40,3 +40,51 @@ def plan_insertion(text: str) -> str:
 
 def chunk_text(text: str, size: int = 200) -> list[str]:
     return [text[i:i + size] for i in range(0, len(text), size)] or []
+
+# --- Voice commands -------------------------------------------------------
+# When the *whole* utterance is one of these, it is an action, not text.
+_COMMANDS = {
+    "delete last": "delete_last", "delete that": "delete_last",
+    "undo": "delete_last",
+    "মুছে ফেলো": "delete_last", "মুছে দাও": "delete_last",
+    "শেষটা মুছো": "delete_last", "শেষটা মুছে ফেলো": "delete_last",
+    "copy last": "copy_last", "copy that": "copy_last",
+    "কপি করো": "copy_last", "কপি করে দাও": "copy_last",
+    "new line": "new_line", "নতুন লাইন": "new_line",
+    "new paragraph": "new_paragraph", "নতুন প্যারা": "new_paragraph",
+    # Translator is a separate mode, OFF by default: plain dictation always
+    # writes exactly what was said, in the language it was said. It only
+    # turns on from the Translator button or these spoken commands.
+    "translate mode on": "translate_on", "translator on": "translate_on",
+    "অনুবাদ চালু করো": "translate_on", "ট্রান্সলেটর চালু করো": "translate_on",
+    "translate mode off": "translate_off", "translator off": "translate_off",
+    "অনুবাদ বন্ধ করো": "translate_off", "ট্রান্সলেটর বন্ধ করো": "translate_off",
+}
+
+def parse_voice_command(text: str) -> str | None:
+    """Return the command name if the utterance is exactly a command.
+
+    "delete last" / "মুছে ফেলো" -> delete_last, "copy last" / "কপি করো"
+    -> copy_last, "new line" / "নতুন লাইন" -> new_line. Anything longer
+    is dictation, not a command, so normal sentences are never eaten.
+    """
+    cleaned = re.sub(r"[.!?।,\s]+$", "", (text or "").strip().lower())
+    cleaned = re.sub(r"\s+", " ", cleaned)
+    return _COMMANDS.get(cleaned)
+
+def cleanup_text(text: str) -> str:
+    """Auto-capitalization + tidy spacing for dictated text.
+
+    Capitalizes the first letter of each English sentence and the pronoun
+    "I". Bangla has no letter case, so Bangla text passes through apart
+    from spacing fixes. Never adds punctuation the user did not say.
+    """
+    text = normalize_text(text)
+    if not text:
+        return text
+    text = re.sub(r"\bi\b", "I", text)
+    text = re.sub(r"(^|[.!?।]\s+|\n\s*)([a-z])",
+                  lambda m: m.group(1) + m.group(2).upper(), text)
+    text = re.sub(r" +([,.!?।])", r"\1", text)
+    text = re.sub(r"([,.!?।])(?=[A-Za-z\u0980-\u09FF])", r"\1 ", text)
+    return text.strip()

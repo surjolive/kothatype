@@ -1,0 +1,126 @@
+package com.kothatype.app
+
+/**
+ * Pure text logic (unit-tested): translator mode/direction, spoken
+ * punctuation, voice commands, cleanup. No Android dependencies here.
+ *
+ * Translator is a SEPARATE mode, OFF by default: normal dictation writes
+ * exactly what was said, in the language it was said. Translation only
+ * happens when the user explicitly selects a translate mode (🌐 button)
+ * or says "অনুবাদ চালু করো" / "translate mode on".
+ */
+enum class TranslateMode(val label: String) {
+    OFF("🌐 Translator: Off"),
+    BN_TO_EN("🌐 বাংলা → English"),
+    EN_TO_BN("🌐 English → বাংলা"),
+    AUTO("🌐 Auto ⇄");
+
+    fun next(): TranslateMode = entries[(ordinal + 1) % entries.size]
+}
+
+/** (source, target) ML Kit language codes: "bn" / "en". */
+data class TranslateDirection(val source: String, val target: String)
+
+fun detectScript(text: String): String {
+    val bn = text.any { it in '\u0980'..'\u09FF' }
+    val en = text.any { it in 'A'..'Z' || it in 'a'..'z' }
+    return when {
+        bn && en -> "mixed"
+        bn -> "bn"
+        en -> "en"
+        else -> "none"
+    }
+}
+
+fun resolveDirection(mode: TranslateMode, text: String): TranslateDirection? =
+    when (mode) {
+        TranslateMode.OFF -> null
+        TranslateMode.BN_TO_EN -> TranslateDirection("bn", "en")
+        TranslateMode.EN_TO_BN -> TranslateDirection("en", "bn")
+        TranslateMode.AUTO -> when (detectScript(text)) {
+            "bn" -> TranslateDirection("bn", "en")
+            "en" -> TranslateDirection("en", "bn")
+            "mixed" -> {
+                val bn = text.count { it in '\u0980'..'\u09FF' }
+                val en = text.count { it in 'A'..'Z' || it in 'a'..'z' }
+                if (bn >= en) TranslateDirection("bn", "en")
+                else TranslateDirection("en", "bn")
+            }
+            else -> null
+        }
+    }
+
+private val PUNCT = listOf(
+    Regex("""\b(full stop|period)\b""", RegexOption.IGNORE_CASE) to ".",
+    Regex("""\bcomma\b""", RegexOption.IGNORE_CASE) to ",",
+    Regex("""\bquestion mark\b""", RegexOption.IGNORE_CASE) to "?",
+    Regex("""\bexclamation mark\b""", RegexOption.IGNORE_CASE) to "!",
+    Regex("""\bnew line\b""", RegexOption.IGNORE_CASE) to "\n",
+    Regex("দাঁড়ি") to "।",
+    Regex("কমা") to ",",
+    Regex("""প্রশ্নবোধক( চিহ্ন)?""") to "?",
+    Regex("নতুন লাইন") to "\n",
+)
+
+fun applySpokenPunctuation(text: String): String {
+    var result = text
+    for ((pattern, symbol) in PUNCT) result = pattern.replace(result, symbol)
+    return result
+}
+
+/**
+ * Auto-capitalization + spacing tidy. Capitalizes English sentence starts
+ * and the pronoun "I"; Bangla has no letter case and passes through apart
+ * from spacing. Never adds punctuation the user did not say.
+ */
+fun cleanupText(text: String): String {
+    var result = applySpokenPunctuation(text)
+    result = result.replace(Regex("""[ \t]+"""), " ")
+    result = result.replace(Regex(""" +([,.!?।])"""), "$1")
+    result = result.replace(Regex("""\n +"""), "\n")
+    result = result.replace(Regex("""\bi\b"""), "I")
+    result = Regex("""(^|[.!?।]\s+|\n\s*)([a-z])""").replace(result) {
+        it.groupValues[1] + it.groupValues[2].uppercase()
+    }
+    result = result.replace(Regex("""([,.!?।])(?=[A-Za-z\u0980-\u09FF])"""), "$1 ")
+    return result.trim()
+}
+
+enum class VoiceCommand {
+    DELETE_LAST, COPY_LAST, NEW_LINE, NEW_PARAGRAPH, TRANSLATE_ON, TRANSLATE_OFF
+}
+
+private val COMMANDS = mapOf(
+    "delete last" to VoiceCommand.DELETE_LAST,
+    "delete that" to VoiceCommand.DELETE_LAST,
+    "undo" to VoiceCommand.DELETE_LAST,
+    "মুছে ফেলো" to VoiceCommand.DELETE_LAST,
+    "মুছে দাও" to VoiceCommand.DELETE_LAST,
+    "শেষটা মুছো" to VoiceCommand.DELETE_LAST,
+    "শেষটা মুছে ফেলো" to VoiceCommand.DELETE_LAST,
+    "copy last" to VoiceCommand.COPY_LAST,
+    "copy that" to VoiceCommand.COPY_LAST,
+    "কপি করো" to VoiceCommand.COPY_LAST,
+    "কপি করে দাও" to VoiceCommand.COPY_LAST,
+    "new line" to VoiceCommand.NEW_LINE,
+    "নতুন লাইন" to VoiceCommand.NEW_LINE,
+    "new paragraph" to VoiceCommand.NEW_PARAGRAPH,
+    "নতুন প্যারা" to VoiceCommand.NEW_PARAGRAPH,
+    "translate mode on" to VoiceCommand.TRANSLATE_ON,
+    "translator on" to VoiceCommand.TRANSLATE_ON,
+    "অনুবাদ চালু করো" to VoiceCommand.TRANSLATE_ON,
+    "ট্রান্সলেটর চালু করো" to VoiceCommand.TRANSLATE_ON,
+    "translate mode off" to VoiceCommand.TRANSLATE_OFF,
+    "translator off" to VoiceCommand.TRANSLATE_OFF,
+    "অনুবাদ বন্ধ করো" to VoiceCommand.TRANSLATE_OFF,
+    "ট্রান্সলেটর বন্ধ করো" to VoiceCommand.TRANSLATE_OFF,
+)
+
+/** A command only when the WHOLE utterance is the command, so normal
+ *  sentences containing these words are dictated, never eaten. */
+fun parseVoiceCommand(text: String): VoiceCommand? {
+    val cleaned = text.trim().lowercase()
+        .replace(Regex("""[.!?।,\s]+$"""), "")
+        .replace(Regex("""\s+"""), " ")
+    return COMMANDS[cleaned]
+}

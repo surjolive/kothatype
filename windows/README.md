@@ -1,5 +1,7 @@
 # KothaType for Windows
 
+**Developer: [surjolive](https://github.com/surjolive)**
+
 System-wide voice typing: click the floating mic button (or press
 **Ctrl+Alt+Space** anywhere), speak Bangla or English, and the text is
 typed/pasted into whichever field is focused on screen — browser, Word,
@@ -19,8 +21,27 @@ Messenger, any app. Not browser-only.
 - Offline/privacy option: `pip install faster-whisper` — KothaType then
   transcribes locally (first run downloads the free model).
 
+## Modes & features
+- **Normal dictation (default):** exactly what you say, in the language
+  you said it. Never translated.
+- **🌐 Translator (separate button, OFF by default):** cycles
+  Off → বাংলা → English → English → বাংলা → Auto ⇄. Uses Google
+  Translate's free no-key endpoint, so it needs internet; the dictated
+  text (not audio) is sent for translation only while this mode is on.
+  If translation fails/offline, the original text is inserted instead.
+  You can also say "অনুবাদ চালু করো" / "translate mode on" and
+  "অনুবাদ বন্ধ করো" / "translator off".
+- Voice commands: "delete last" / "মুছে ফেলো", "copy last" / "কপি করো",
+  "new line" / "নতুন লাইন".
+- Spoken punctuation (comma, full stop, কমা, দাঁড়ি...), English
+  auto-capitalization, 📋 copy-last button + **Ctrl+Alt+C** shortcut,
+  and a local history of the last 20 dictations
+  (`%APPDATA%\KothaType\history.json`, this PC only).
+
 ## Notes
 - Language button cycles বাংলা → English → Auto.
 - Say "comma / full stop / দাঁড়ি / নতুন লাইন" for punctuation.
 - Windows security (UIPI): it cannot type into admin-elevated windows
   unless KothaType itself runs as administrator.
+
+**Developer: [surjolive](https://github.com/surjolive)**

@@ -79,6 +79,20 @@ if IS_WINDOWS:
                 user32.keybd_event(0, ord(ch), KEYEVENTF_UNICODE, 0)
                 user32.keybd_event(0, ord(ch), KEYEVENTF_UNICODE | KEYUP, 0)
 
+    def copy_to_clipboard(text: str) -> bool:
+        """Put text on the clipboard (for the copy-last feature)."""
+        return _clipboard_set(text)
+
+    def delete_chars(count: int) -> int:
+        """Send ``count`` Backspace presses (voice command: delete last)."""
+        count = max(0, min(int(count), 2000))
+        VK_BACK, KEYUP = 0x08, 0x0002
+        for _ in range(count):
+            user32.keybd_event(VK_BACK, 0, 0, 0)
+            user32.keybd_event(VK_BACK, 0, KEYUP, 0)
+            time.sleep(0.005)
+        return count
+
     def insert_text(text: str) -> str:
         """Insert text into the focused field. Returns the method used."""
         method = plan_insertion(text)
@@ -95,6 +109,24 @@ if IS_WINDOWS:
 else:
     def focused_control() -> dict:
         return {"window_title": "", "focus_class": "", "has_focus": False}
+    def copy_to_clipboard(text: str) -> bool:
+        """Put text on the clipboard (for the copy-last feature)."""
+        return _clipboard_set(text)
+
+    def delete_chars(count: int) -> int:
+        """Send ``count`` Backspace presses (voice command: delete last)."""
+        count = max(0, min(int(count), 2000))
+        VK_BACK, KEYUP = 0x08, 0x0002
+        for _ in range(count):
+            user32.keybd_event(VK_BACK, 0, 0, 0)
+            user32.keybd_event(VK_BACK, 0, KEYUP, 0)
+            time.sleep(0.005)
+        return count
+
+    def copy_to_clipboard(text: str) -> bool:
+        return False
+    def delete_chars(count: int) -> int:
+        return 0
     def insert_text(text: str) -> str:
         raise RuntimeError("Text insertion requires Windows; this build is "
                            "running on a non-Windows OS.")

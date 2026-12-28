@@ -1,0 +1,59 @@
+package com.kothatype.app
+
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
+import org.junit.Test
+
+class TextToolsTest {
+
+    @Test fun translatorOffByDefaultMeansNoTranslation() {
+        assertNull(resolveDirection(TranslateMode.OFF, "আমি ভালো আছি"))
+        assertNull(resolveDirection(TranslateMode.OFF, "I am fine"))
+    }
+
+    @Test fun explicitDirections() {
+        assertEquals(TranslateDirection("bn", "en"),
+            resolveDirection(TranslateMode.BN_TO_EN, "যেকোনো"))
+        assertEquals(TranslateDirection("en", "bn"),
+            resolveDirection(TranslateMode.EN_TO_BN, "anything"))
+    }
+
+    @Test fun autoDetectsScript() {
+        assertEquals(TranslateDirection("bn", "en"),
+            resolveDirection(TranslateMode.AUTO, "আমি ভালো আছি"))
+        assertEquals(TranslateDirection("en", "bn"),
+            resolveDirection(TranslateMode.AUTO, "I am fine"))
+        assertNull(resolveDirection(TranslateMode.AUTO, "123"))
+    }
+
+    @Test fun translateModeCycleReturnsToOff() {
+        var mode = TranslateMode.OFF
+        repeat(4) { mode = mode.next() }
+        assertEquals(TranslateMode.OFF, mode)
+    }
+
+    @Test fun spokenPunctuation() {
+        assertEquals("Hello, world.", cleanupText("hello comma world full stop"))
+        assertEquals("আমি ভালো আছি।", cleanupText("আমি ভালো আছি দাঁড়ি"))
+    }
+
+    @Test fun autoCapitalization() {
+        assertEquals("Hello world. I am fine",
+            cleanupText("hello world. i am fine"))
+    }
+
+    @Test fun voiceCommands() {
+        assertEquals(VoiceCommand.DELETE_LAST, parseVoiceCommand("delete last"))
+        assertEquals(VoiceCommand.DELETE_LAST, parseVoiceCommand("মুছে ফেলো"))
+        assertEquals(VoiceCommand.COPY_LAST, parseVoiceCommand("Copy last."))
+        assertEquals(VoiceCommand.COPY_LAST, parseVoiceCommand("কপি করো"))
+        assertEquals(VoiceCommand.NEW_LINE, parseVoiceCommand("নতুন লাইন"))
+        assertEquals(VoiceCommand.TRANSLATE_ON, parseVoiceCommand("অনুবাদ চালু করো"))
+        assertEquals(VoiceCommand.TRANSLATE_OFF, parseVoiceCommand("translator off"))
+    }
+
+    @Test fun sentencesAreNotCommands() {
+        assertNull(parseVoiceCommand("delete last week's file"))
+        assertNull(parseVoiceCommand("আমি ভালো আছি"))
+    }
+}
