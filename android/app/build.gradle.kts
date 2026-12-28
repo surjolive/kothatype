@@ -1,3 +1,6 @@
+import java.util.Properties
+import java.io.FileInputStream
+
 plugins { id("com.android.application"); id("org.jetbrains.kotlin.android") }
 android {
     namespace = "com.kothatype.app"
@@ -17,9 +20,8 @@ android {
     signingConfigs {
         if (keystorePropsFile.exists()) {
             create("release") {
-                val props = java.util.Properties().apply {
-                    keystorePropsFile.inputStream().use { load(it) }
-                }
+                val props = Properties()
+                FileInputStream(keystorePropsFile).use { props.load(it) }
                 storeFile = file(props.getProperty("storeFile"))
                 storePassword = props.getProperty("storePassword")
                 keyAlias = props.getProperty("keyAlias")
