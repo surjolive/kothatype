@@ -1,0 +1,10 @@
+__pycache__/
+*.pyc
+dist/
+build/
+*.egg-info/
+.gradle/
+local.properties
+app/build/
+*.apk
+*.aab
