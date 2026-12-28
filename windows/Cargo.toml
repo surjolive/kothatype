@@ -1,0 +1,52 @@
+[package]
+name = "kothatype"
+version = "1.4.0"
+edition = "2021"
+description = "KothaType for Windows (Rust): system-wide Bangla/English voice typing. Developer: surjolive"
+license = "MIT"
+
+[lib]
+name = "kothatype_rust"
+path = "src/lib.rs"
+
+[[bin]]
+name = "KothaType"
+path = "src/main.rs"
+
+[features]
+default = ["whisper"]
+# Offline speech recognition via whisper.cpp (whisper-rs). The model
+# (ggml-base, ~142 MB, multilingual) is downloaded on first run to
+# %APPDATA%\KothaType\models -- it is not bundled in the EXE.
+whisper = ["dep:whisper-rs"]
+
+[dependencies]
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+ureq = { version = "2", features = ["json", "tls"] }
+
+[target.'cfg(windows)'.dependencies]
+cpal = "0.15"
+whisper-rs = { version = "0.16", optional = true }
+windows = { version = "0.58", features = [
+    "Win32_Foundation",
+    "Win32_Graphics_Gdi",
+    "Win32_System_DataExchange",
+    "Win32_System_LibraryLoader",
+    "Win32_System_Memory",
+    "Win32_Security",
+    "Win32_System_Diagnostics_Debug",
+    "Win32_System_Threading",
+    "Win32_UI_Input_KeyboardAndMouse",
+    "Win32_UI_Shell",
+    "Win32_UI_WindowsAndMessaging",
+] }
+
+[profile.release]
+opt-level = 2
+lto = "thin"
+codegen-units = 1
+strip = true
+
+[target.'cfg(windows)'.build-dependencies]
+winresource = "0.1"

@@ -6,27 +6,34 @@ on:
     tags: ['v*']
 jobs:
   windows-exe:
+    # PC version is Rust (windows/); phone stays Kotlin (android/).
     runs-on: windows-latest
+    defaults:
+      run:
+        working-directory: windows
+    env:
+      # whisper-rs uses bindgen, which needs libclang (LLVM ships on
+      # the GitHub Windows image).
+      LIBCLANG_PATH: C:\Program Files\LLVM\bin
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Cache cargo
+        uses: actions/cache@v4
         with:
-          python-version: '3.12'
-      - name: Install dependencies
-        working-directory: windows
-        run: |
-          python -m pip install --upgrade pip
-          pip install -r requirements.txt pyinstaller
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            windows/target
+          key: ${{ runner.os }}-cargo-${{ hashFiles('windows/Cargo.lock') }}
       - name: Run tests
-        working-directory: windows
-        run: python -m unittest discover -s tests -v
+        run: cargo test --release
       - name: Build EXE
-        working-directory: windows
-        run: python build_exe.py
+        run: cargo build --release
       - uses: actions/upload-artifact@v4
         with:
           name: KothaType-Windows-EXE
-          path: windows/dist/*.exe
+          path: windows/target/release/KothaType.exe
           if-no-files-found: error
   android-apk:
     runs-on: ubuntu-latest

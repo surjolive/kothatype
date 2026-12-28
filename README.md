@@ -6,11 +6,11 @@
 
 **KothaType** is system-wide voice typing for **PC (Windows)** and
 **phone (Android)**. Turn it on, tap/click any text field on screen,
-speak in **Bangla or English**, and the text is automatically typed/pasted
+speak in **Bangla, English or Hindi**, and the text is automatically typed/pasted
 there — Messenger, browser, Word, notes, any app. **Not browser-only.**
 
 **KothaType** হলো PC ও ফোন দুই জায়গার জন্য voice typing। চালু করে
-স্ক্রিনের যেকোনো text field-এ click/tap করে বাংলা বা English বললেই
+স্ক্রিনের যেকোনো text field-এ click/tap করে বাংলা, English বা हिन्दी বললেই
 লেখা হয়ে যাবে — যেকোনো app-এ। শুধু browser-এর জন্য নয়।
 
 
@@ -28,8 +28,12 @@ there — Messenger, browser, Word, notes, any app. **Not browser-only.**
   time needs internet; then it works offline). Windows uses Google
   Translate's free no-key endpoint (internet needed; if offline, the
   original text is inserted instead — dictation never breaks).
-- **Voice commands:** "delete last" / "মুছে ফেলো", "copy last" /
-  "কপি করো", "new line" / "নতুন লাইন", "অনুবাদ চালু/বন্ধ করো".
+- **Voice commands:** "delete last" / "মুছে ফেলো" / "मिटाओ", "copy
+  last" / "কপি করো", "new line" / "নতুন লাইন" / "नई लाइन",
+  "অনুবাদ চালু/বন্ধ করো".
+- **🚀 Voice-open apps (phone + PC):** say "YouTube খোলো", "open
+  Chrome", "Discord খোলো" and the app/program launches. / মুখে বললেই
+  app খুলে যাবে।
 - **Spoken punctuation:** comma, full stop, question mark, কমা, দাঁড়ি,
   প্রশ্নবোধক, নতুন লাইন.
 - **Auto-capitalization** for English sentences and the pronoun "I".
@@ -49,8 +53,8 @@ there — Messenger, browser, Word, notes, any app. **Not browser-only.**
   tray with no window on screen while you dictate — press
   **Ctrl+Alt+Space**, speak, text appears in the focused field. The tray
   tooltip shows listening state; right-click the tray icon for the menu
-  (dictate, language, translator, copy last, show window, quit),
-  double-click to show the window. / Windows-এ KothaType background-এ
+  (dictate, language, translator, settings, copy last, quit),
+  double-click to dictate. / Windows-এ KothaType background-এ
   লুকিয়ে থাকে — কথা বলার সময় স্ক্রিনে কোনো window দেখা যায় না।
 
 ## 📱 Phone (Android) — `android/`
@@ -58,27 +62,28 @@ KothaType is a voice keyboard. Build/install the APK (Android Studio →
 `assembleDebug`), open the app and follow the 3 steps: microphone
 permission → enable KothaType keyboard in Settings → select it. Then in
 any app: tap a text field → 🎤 → speak → text appears.
-Language button: বাংলা / English / Auto. Separate 🌐 Translator button (OFF by default). See `android/README.md`.
+Language button: বাংলা / English / हिन्दी / Auto. Separate 🌐 Translator button (OFF by default). See `android/README.md`.
 
-## 💻 PC (Windows) — `windows/`
-Runs hidden in the system tray (no window while dictating) + global
-hotkey **Ctrl+Alt+Space**. Click the field you want to type in, press
-the hotkey, speak, and the text is pasted/typed into the focused field.
-Right-click the tray icon for the menu, double-click it to show the
-floating window, or start with `--show` to open the window at launch.
-Closing the window hides it to the tray; Quit is in the tray menu.
-Install: `pip install -r windows/requirements.txt` then
-`python -m kothatype` (from `windows/`), or build `KothaType.exe` with
-`python windows/build_exe.py`. See `windows/README.md`.
+## 💻 PC (Windows) — `windows/` (Rust)
+PC version is **Rust** (phone stays **Kotlin** — an Android keyboard
+IME requires it). Runs hidden in the system tray (no window while
+dictating) + global hotkey **Ctrl+Alt+Space**. Click the field you
+want to type in, press the hotkey, speak Bangla/English/Hindi, and
+the text is pasted into the focused field. Speech is **offline**
+whisper.cpp — the multilingual model (~142 MB) downloads once on
+first run to `%APPDATA%\KothaType\models`, then no internet is
+needed and audio never leaves the PC. Right-click the tray icon for
+language / translator / ⚙ Settings / update / quit; double-click to
+dictate. Build: `cd windows && cargo build --release`
+(`target\release\KothaType.exe`, icon embedded). See
+`windows/README.md`.
 
 ## 🔒 Privacy / গোপনীয়তা
 - No API key, no account, no tracking. The only thing stored is your
   last 20 dictations, locally on your own device, for copy-last/history.
-- Android uses the phone's built-in Google speech service; Windows uses
-  Google's free speech endpoint by default — in both cases audio is
-  processed by that speech service and internet is usually required.
-- Windows offline option: install `faster-whisper` and recognition runs
-  fully on your PC.
+- Android uses the phone's built-in Google speech service (internet
+  usually required). Windows recognition is offline whisper.cpp —
+  audio never leaves the PC; the model downloads once on first run.
 - Translator: Android (ML Kit) translates on the phone after a one-time
   model download; Windows sends the dictated text (not audio) to Google
   Translate's free endpoint, only while Translator mode is on.

@@ -1,115 +1,85 @@
-# KothaType for Windows
+# KothaType for Windows — Rust version
 
-**Developer: [surjolive](https://github.com/surjolive)**
+**Developer: surjolive (https://github.com/surjolive)**
 
-System-wide voice typing that runs **hidden in the background**: press
-**Ctrl+Alt+Space** anywhere, speak Bangla or English, and the text is
-typed/pasted into whichever field is focused on screen — browser, Word,
-Messenger, any app. Not browser-only. While you speak, **no KothaType
-window shows on screen**; it stays hidden in the system tray
-(notification area, bottom-right near the clock). The tray icon's
-tooltip shows when it is listening, and errors appear as a small tray
-balloon instead of a popup window.
+কথা বললেই type হবে — যেকোনো app-এ (Messenger, browser, notes) text
+field-এ cursor রেখে **Ctrl+Alt+Space** চেপে বাংলা, English বা हिन्दी বললেই
+লেখা হয়ে যাবে। Speak Bangla, English or Hindi and the text is typed into
+whatever field is focused, in any app.
 
-## Background / tray behavior
-- Starts hidden in the tray by default. **Right-click the tray icon**
-  for the menu: Start/Stop dictation, language, 🌐 Translator, copy
-  last, ⚙ Settings, Show/Hide window, Quit. **Double-click** the icon to show the
-  floating window.
-- Hotkeys work while hidden: **Ctrl+Alt+Space** dictate,
-  **Ctrl+Alt+C** copy last.
-- Closing the floating window (✖) only hides it back to the tray — the
-  app keeps running. Use **Quit** in the tray menu to exit fully.
-- Want the window at startup instead? Run `python -m kothatype --show`
-  (or `KothaType.exe --show`).
-- If the tray icon cannot be created, KothaType falls back to showing
-  its window so it is never unreachable.
+> PC version is **Rust**; the phone version stays **Kotlin** because
+> an Android keyboard (IME) must be written in Kotlin/Java.
+> PC-রটা Rust, ফোনেরটা Kotlin — Android keyboard-এর জন্য Kotlin-ই লাগে।
 
-## Automatic update / অটোমেটিক আপডেট
-- KothaType starts, then quietly checks GitHub Releases
-  (`surjolive/kothatype`) in the background — dictation is never blocked.
-- If a newer version is published, the new `KothaType.exe` downloads
-  automatically and a tray balloon announces it
-  ("⬇ নতুন update … download হয়ে গেছে").
-- Install it either way: right-click the tray icon →
-  **⬇ Update install করো**, or simply **Quit** — a downloaded update
-  installs on quit and the new version relaunches by itself (hidden in
-  the tray, as usual). No manual download/install needed.
-- Tray menu **🔄 Update check** checks right now and reports the result.
-- Offline or no release yet: nothing happens, no error popup; it tries
-  again next launch. Running from source (dev mode) only reports that
-  an update exists — it never replaces your Python.
+## Features / ফিচার
 
-বাংলায়: নতুন version প্রকাশ হলেই PC-র app নিজে নিজে download করে
-নেবে; tray menu থেকে install চাপ দিলে, অথবা Quit করলেই, automatic
-update হয়ে নতুন version চালু হয়ে যাবে।
+- **Hidden/background mode:** app system tray-তে লুকিয়ে থাকে, কথা
+  বলার সময় screen-এ কোনো window দেখা যায় না। Tray icon + tooltip
+  দিয়ে listening বোঝা যায়। Double-click tray icon = dictate,
+  right-click = menu.
+- **Hotkeys:** `Ctrl+Alt+Space` বলুন/থামুন, `Ctrl+Alt+C` শেষটা কপি।
+- **Offline speech:** whisper.cpp (whisper-rs) multilingual model
+  `ggml-base` (~142 MB) প্রথমবার চালালে
+  `%APPDATA%\KothaType\models`-এ download হয় (progress tray
+  tooltip-এ), তারপর internet ছাড়াই চলে, audio PC-র বাইরে যায় না।
+  Model download না হলে app সৎভাবে error জানায়, ভুয়া লেখা বসায় না।
+- **ভাষা / Language:** বাংলা / English / हिन्दी / Auto (whisper নিজে
+  ভাষা detect করে, মেশানো কথাও ধরে)।
+- **🌐 Translator — আলাদা mode, default OFF:** normal mode-এ যা
+  বলবেন হুবহু তাই লেখা হবে, translate হবে না। Tray menu থেকে
+  Translator চালু করলেই বাংলা→English / English→বাংলা / Auto হবে
+  (free, no API key; translation-এ internet লাগে, fail হলে মূল
+  লেখাটাই বসে)।
+- **Voice commands:** "মুছে ফেলো / delete last / मिटाओ", "কপি করো /
+  copy last", "নতুন লাইন / new line / नई लाइन", "নতুন প্যারা",
+  "অনুবাদ চালু/বন্ধ করো"। Spoken punctuation (কমা, দাঁড়ি, comma,
+  full stop, कॉमा) আর auto-capitalization আছে।
+- **🚀 Voice-open apps:** "YouTube খোলো", "open Chrome", "Discord
+  খোলো", "ফ্রি ফায়ার খোলো" বললেই program চালু হবে — Start Menu-র
+  installed program, পরিচিত path (Chrome, Discord, OBS, VS Code,
+  emulator…), system tool (Notepad, Calculator, Settings, Explorer)
+  আর web app (YouTube, Facebook, WhatsApp Web…)। না পেলে status
+  জানাবে, crash হবে না।
+- **⚙ Settings (tray menu):** language, translator, auto-update,
+  history, punctuation, capitalization, start-hidden, sound, theme —
+  সব toggle সঙ্গে সঙ্গে save হয়
+  (`%APPDATA%\KothaType\settings.json`, Python version-এর সাথে
+  compatible, তাই দুটো build-এই একই settings থাকে)।
+- **History:** শেষ ২০টা dictation শুধু এই PC-তেই
+  (`%APPDATA%\KothaType\history.json`)।
+- **Auto-update:** GitHub Releases থেকে নতুন `KothaType.exe`
+  background-এ download হয়; tray menu থেকে install, বা Quit
+  করলেই নিজে replace + relaunch হয়ে update হয়ে যায়।
 
-## ⚙ Settings / সেটিংস
-Open with the **⚙ Settings / সেটিংস** button in the floating window or
-**⚙ Settings** in the tray menu. Every change saves immediately to
-`%APPDATA%\KothaType\settings.json` and applies without restarting
-(start-hidden applies from the next launch; `--show` always overrides
-it). Settings:
+## Rust only
 
-- **Default language / ডিফল্ট ভাষা:** বাংলা / English / Auto — the
-  language dictation starts in (cycling the language button/tray menu
-  also updates this default).
-- **🌐 Translator default:** Off (default — exactly what you say,
-  never translated) / বাংলা→English / English→বাংলা / Auto ⇄.
-- **🔄 Auto-update check:** on/off. Off = no startup check against
-  GitHub Releases (tray **🔄 Update check** still works manually).
-- **🙈 Start hidden in tray:** on (default) = background only, no
-  window at startup; off = floating window shows at startup.
-- **🔔 Sound feedback beep:** short beep when listening starts/stops.
-- **Spoken punctuation:** "comma / দাঁড়ি" → `, ।` on/off (off keeps
-  them as literal words).
-- **Auto-capitalization:** English sentence starts and "I" on/off.
-- **History:** keep the last 20 dictations locally on/off, plus
-  **🗑 Clear history** to wipe them now.
-- **Theme / থিম:** ☀ Light / 🌙 Dark floating window.
-- **Hotkeys (fixed):** Ctrl+Alt+Space dictate, Ctrl+Alt+C copy last.
+PC version পুরোপুরি **Rust** — আগের Python version সরিয়ে ফেলা
+হয়েছে, backup রাখা হয়নি। Speech offline whisper.cpp, UI শুধু tray
+(hidden/background), settings tray menu-তে, EXE-তে নিজস্ব icon
+embedded। Version **1.4.0** (Android-এর সাথে একই release line,
+auto-update asset নাম `KothaType.exe`)।
 
-বাংলায়: ⚙ Settings বাটন বা tray menu থেকে সব setting বদলানো যাবে —
-ভাষা, translator, auto-update, history, punctuation, capitalization,
-tray-তে লুকিয়ে start, beep শব্দ আর light/dark theme। বদলালেই
-সঙ্গে সঙ্গে save হয়ে যাবে, restart লাগবে না (শুধু start-hidden পরের
-launch থেকে কাজ করবে)।
+## Build
 
-## Install (from source)
-1. Install Python 3.11+ from python.org (tick "Add to PATH").
-2. `pip install -r requirements.txt`
-3. `python -m kothatype` (hidden in tray; `--show` for the window)
+```powershell
+cd windows
+cargo test --release
+cargo build --release   # target\release\KothaType.exe
+```
 
-## Build the EXE
-`pip install pyinstaller` then `python build_exe.py` → `dist/KothaType.exe`.
+Windows-এ build-এর জন্য Rust (MSVC), CMake আর LLVM/libclang লাগে
+(whisper-rs-এর bindgen-এর জন্য)। GitHub Actions
+(`.github/workflows/build-rust.yml`) windows-latest-এ test + build
+করে `KothaType-Rust-EXE` artifact দেয়।
 
-## Speech engine
-- Default: Google's free web speech endpoint via SpeechRecognition
-  (internet required, **no API key**; audio goes to Google).
-- Offline/privacy option: `pip install faster-whisper` — KothaType then
-  transcribes locally (first run downloads the free model).
+`--show` flag দিলে startup-এ balloon দিয়ে জানিয়ে দেয়; default
+hidden tray mode।
 
-## Modes & features
-- **Normal dictation (default):** exactly what you say, in the language
-  you said it. Never translated.
-- **🌐 Translator (separate button, OFF by default):** cycles
-  Off → বাংলা → English → English → বাংলা → Auto ⇄. Uses Google
-  Translate's free no-key endpoint, so it needs internet; the dictated
-  text (not audio) is sent for translation only while this mode is on.
-  If translation fails/offline, the original text is inserted instead.
-  You can also say "অনুবাদ চালু করো" / "translate mode on" and
-  "অনুবাদ বন্ধ করো" / "translator off".
-- Voice commands: "delete last" / "মুছে ফেলো", "copy last" / "কপি করো",
-  "new line" / "নতুন লাইন".
-- Spoken punctuation (comma, full stop, কমা, দাঁড়ি...), English
-  auto-capitalization, 📋 copy-last button + **Ctrl+Alt+C** shortcut,
-  and a local history of the last 20 dictations
-  (`%APPDATA%\KothaType\history.json`, this PC only).
+## Privacy
 
-## Notes
-- Language button cycles বাংলা → English → Auto.
-- Say "comma / full stop / দাঁড়ি / নতুন লাইন" for punctuation.
-- Windows security (UIPI): it cannot type into admin-elevated windows
-  unless KothaType itself runs as administrator.
+কোনো API key নেই। Speech recognition পুরোপুরি offline (whisper)।
+শুধু Translator mode চালু থাকলেই dictated text (audio নয়)
+translation-এর জন্য Google-এর কাছে যায়। History/settings শুধু
+নিজের PC-তে থাকে।
 
-**Developer: [surjolive](https://github.com/surjolive)**
+**Developer: surjolive (https://github.com/surjolive)**
