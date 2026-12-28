@@ -2,15 +2,33 @@
 
 **Developer: [surjolive](https://github.com/surjolive)**
 
-System-wide voice typing: click the floating mic button (or press
-**Ctrl+Alt+Space** anywhere), speak Bangla or English, and the text is
+System-wide voice typing that runs **hidden in the background**: press
+**Ctrl+Alt+Space** anywhere, speak Bangla or English, and the text is
 typed/pasted into whichever field is focused on screen — browser, Word,
-Messenger, any app. Not browser-only.
+Messenger, any app. Not browser-only. While you speak, **no KothaType
+window shows on screen**; it stays hidden in the system tray
+(notification area, bottom-right near the clock). The tray icon's
+tooltip shows when it is listening, and errors appear as a small tray
+balloon instead of a popup window.
+
+## Background / tray behavior
+- Starts hidden in the tray by default. **Right-click the tray icon**
+  for the menu: Start/Stop dictation, language, 🌐 Translator, copy
+  last, Show/Hide window, Quit. **Double-click** the icon to show the
+  floating window.
+- Hotkeys work while hidden: **Ctrl+Alt+Space** dictate,
+  **Ctrl+Alt+C** copy last.
+- Closing the floating window (✖) only hides it back to the tray — the
+  app keeps running. Use **Quit** in the tray menu to exit fully.
+- Want the window at startup instead? Run `python -m kothatype --show`
+  (or `KothaType.exe --show`).
+- If the tray icon cannot be created, KothaType falls back to showing
+  its window so it is never unreachable.
 
 ## Install (from source)
 1. Install Python 3.11+ from python.org (tick "Add to PATH").
 2. `pip install -r requirements.txt`
-3. `python -m kothatype`
+3. `python -m kothatype` (hidden in tray; `--show` for the window)
 
 ## Build the EXE
 `pip install pyinstaller` then `python build_exe.py` → `dist/KothaType.exe`.

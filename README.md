@@ -34,6 +34,13 @@ there — Messenger, browser, Word, notes, any app. **Not browser-only.**
 - **Copy last + history:** last 20 dictations kept locally on the device
   only (Android: history in the app + 📋 button on the keyboard; Windows:
   📋 button or **Ctrl+Alt+C**).
+- **🙈 Hidden background mode (Windows):** KothaType lives in the system
+  tray with no window on screen while you dictate — press
+  **Ctrl+Alt+Space**, speak, text appears in the focused field. The tray
+  tooltip shows listening state; right-click the tray icon for the menu
+  (dictate, language, translator, copy last, show window, quit),
+  double-click to show the window. / Windows-এ KothaType background-এ
+  লুকিয়ে থাকে — কথা বলার সময় স্ক্রিনে কোনো window দেখা যায় না।
 
 ## 📱 Phone (Android) — `android/`
 KothaType is a voice keyboard. Build/install the APK (Android Studio →
@@ -43,9 +50,12 @@ any app: tap a text field → 🎤 → speak → text appears.
 Language button: বাংলা / English / Auto. Separate 🌐 Translator button (OFF by default). See `android/README.md`.
 
 ## 💻 PC (Windows) — `windows/`
-Floating always-on-top mic button + global hotkey **Ctrl+Alt+Space**.
-Click the field you want to type in, press the hotkey, speak, and the text
-is pasted/typed into the focused field.
+Runs hidden in the system tray (no window while dictating) + global
+hotkey **Ctrl+Alt+Space**. Click the field you want to type in, press
+the hotkey, speak, and the text is pasted/typed into the focused field.
+Right-click the tray icon for the menu, double-click it to show the
+floating window, or start with `--show` to open the window at launch.
+Closing the window hides it to the tray; Quit is in the tray menu.
 Install: `pip install -r windows/requirements.txt` then
 `python -m kothatype` (from `windows/`), or build `KothaType.exe` with
 `python windows/build_exe.py`. See `windows/README.md`.

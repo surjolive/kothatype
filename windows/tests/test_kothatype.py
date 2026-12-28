@@ -132,3 +132,142 @@ class HistoryTests(unittest.TestCase):
             self.assertEqual(len(store.load()), 3)
             store.clear()
             self.assertEqual(store.load(), [])
+
+from kothatype.tray import (TrayIcon, TrayState, close_action,
+                            decide_start_hidden, parse_args,
+                            CMD_TOGGLE_DICTATION, CMD_SHOW_WINDOW,
+                            CMD_HIDE_WINDOW, CMD_QUIT, COMMAND_CALLBACKS)
+
+class TrayStateTests(unittest.TestCase):
+    def test_hidden_by_default(self):
+        # Background by default; --show or no tray means visible window.
+        self.assertTrue(decide_start_hidden(show_flag=False, tray_available=True))
+        self.assertFalse(decide_start_hidden(show_flag=True, tray_available=True))
+        self.assertFalse(decide_start_hidden(show_flag=False, tray_available=False))
+        self.assertFalse(parse_args([]).show)
+        self.assertTrue(parse_args(["--show"]).show)
+
+    def test_close_hides_to_tray(self):
+        self.assertEqual(close_action(tray_available=True), "hide")
+        self.assertEqual(close_action(tray_available=False), "quit")
+
+    def test_tooltip_shows_listening(self):
+        idle = TrayState(listening=False)
+        self.assertIn("Ctrl+Alt+Space", idle.tooltip())
+        listening = TrayState(listening=True)
+        self.assertIn("Listening", listening.tooltip())
+        self.assertLessEqual(len(listening.tooltip()), 127)
+
+    def test_menu_reflects_state(self):
+        hidden = dict((cmd, label) for cmd, label in
+                      TrayState(window_visible=False).menu_items() if cmd)
+        self.assertIn(CMD_SHOW_WINDOW, hidden)
+        self.assertNotIn(CMD_HIDE_WINDOW, hidden)
+        self.assertIn("Start dictation", hidden[CMD_TOGGLE_DICTATION])
+        self.assertIn(CMD_QUIT, hidden)
+
+        shown = dict((cmd, label) for cmd, label in
+                     TrayState(window_visible=True, listening=True).menu_items()
+                     if cmd)
+        self.assertIn(CMD_HIDE_WINDOW, shown)
+        self.assertIn("Stop dictation", shown[CMD_TOGGLE_DICTATION])
+
+    def test_menu_labels_carry_modes(self):
+        items = TrayState(language_label="বাংলা",
+                          translate_label="🌐 Translator: OFF").menu_items()
+        labels = [label for _, label in items if label]
+        self.assertTrue(any("বাংলা" in label for label in labels))
+        self.assertTrue(any("Translator" in label for label in labels))
+        # Every menu command maps to an app callback name.
+        for cmd, _ in items:
+            if cmd is not None:
+                self.assertIn(cmd, COMMAND_CALLBACKS)
+
+    def test_tray_unavailable_off_windows_is_safe(self):
+        # Headless/non-Windows: start reports unavailable and every other
+        # call is a safe no-op, so the app falls back to showing its window.
+        tray = TrayIcon(callbacks={})
+        if sys.platform.startswith("win"):
+            self.skipTest("real tray on Windows; covered by CI packaging")
+        self.assertFalse(tray.start())
+        tray.update(listening=True)
+        self.assertTrue(tray.state.listening)
+        tray.balloon("KothaType", "test", error=True)  # must not raise
+        tray.stop()  # must not raise
+
+class _FakeWidget:
+    def __init__(self, *args, **kwargs):
+        self.kwargs = kwargs
+        self.calls = []
+    def pack(self, **kwargs): self.calls.append(("pack", kwargs))
+    def config(self, **kwargs): self.calls.append(("config", kwargs))
+    def title(self, text): self.calls.append(("title", text))
+    def attributes(self, *args): self.calls.append(("attributes", args))
+    def resizable(self, *args): pass
+    def protocol(self, *args): self.calls.append(("protocol", args))
+    def withdraw(self): self.calls.append(("withdraw",))
+    def deiconify(self): self.calls.append(("deiconify",))
+    def lift(self): self.calls.append(("lift",))
+    def destroy(self): self.calls.append(("destroy",))
+    def after(self, _ms, fn, *args): fn(*args)
+    def clipboard_clear(self): pass
+    def clipboard_append(self, text): self.calls.append(("clipboard", text))
+    def mainloop(self): pass
+
+class HiddenAppTests(unittest.TestCase):
+    """App-level hidden behavior with tkinter/keyboard/tray mocked out."""
+    def _make_app(self, tray_available=True, start_hidden=True):
+        import types
+        from unittest import mock
+        fake_tk = types.SimpleNamespace(Tk=_FakeWidget, Button=_FakeWidget,
+                                        Label=_FakeWidget)
+        fake_keyboard = types.SimpleNamespace(
+            add_hotkey=mock.Mock(), unhook_all_hotkeys=mock.Mock())
+        fake_tray = mock.Mock()
+        fake_tray.start.return_value = tray_available
+        with mock.patch.dict(sys.modules, {"tkinter": fake_tk,
+                                           "keyboard": fake_keyboard}):
+            sys.modules.pop("kothatype.app", None)
+            import kothatype.app as app_module
+            with mock.patch.object(app_module, "TrayIcon",
+                                   return_value=fake_tray):
+                app = app_module.KothaTypeApp(start_hidden=start_hidden)
+        app._fake_tray = fake_tray
+        app._fake_keyboard = fake_keyboard
+        return app
+
+    def test_starts_hidden_and_hotkeys_registered(self):
+        app = self._make_app()
+        self.assertFalse(app.window_visible)
+        self.assertIn(("withdraw",), app.root.calls)
+        hotkeys = [c.args[0] for c in app._fake_keyboard.add_hotkey.call_args_list]
+        self.assertEqual(hotkeys, ["ctrl+alt+space", "ctrl+alt+c"])
+
+    def test_show_flag_and_no_tray_fallback(self):
+        self.assertTrue(self._make_app(start_hidden=False).window_visible)
+        # No tray -> window must stay reachable, never hidden with no way back.
+        app = self._make_app(tray_available=False)
+        self.assertTrue(app.window_visible)
+        app.hide_window()
+        self.assertTrue(app.window_visible)
+
+    def test_dictation_hides_window_and_error_balloon_no_popup(self):
+        app = self._make_app(start_hidden=False)
+        self.assertTrue(app.window_visible)
+        with __import__("unittest.mock", fromlist=["mock"]).patch(
+                "threading.Thread") as thread:
+            app.toggle_listen()
+            thread.assert_called_once()
+        self.assertFalse(app.window_visible)  # hidden while speaking
+        app._fake_tray.update.assert_any_call(listening=True)
+        app._done("mic error", error=True)
+        self.assertFalse(app.busy)
+        self.assertFalse(app.window_visible)  # stays hidden, no popup
+        app._fake_tray.balloon.assert_called_once()
+        self.assertTrue(app._fake_tray.balloon.call_args.kwargs["error"])
+
+    def test_close_hides_instead_of_quitting(self):
+        app = self._make_app(start_hidden=False)
+        app._on_close()
+        self.assertFalse(app.window_visible)
+        self.assertNotIn(("destroy",), app.root.calls)
