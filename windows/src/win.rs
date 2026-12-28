@@ -170,7 +170,7 @@ fn balloon(title: &str, text: &str) {
 fn idle_tooltip() -> String {
     let s = state().lock().unwrap();
     format!(
-        "KothaType {} — by surjolive\nCtrl+Alt+Space: বলুন / Speak ({})",
+        "KothaType {} — by surjolive\nCtrl+Alt+Space: Bolun / Speak ({})",
         crate::VERSION,
         s.language.label()
     )
@@ -549,7 +549,7 @@ fn show_menu() {
             if listening {
                 "⏹ থামুন / Stop dictation"
             } else {
-                "🎤 বলুন / Start dictation (Ctrl+Alt+Space)"
+                "🎤 Bolun / Start dictation (Ctrl+Alt+Space)"
             },
         );
         append(menu, MF_STRING.0, ID_COPY_LAST, "📋 শেষটা কপি / Copy last (Ctrl+Alt+C)");
@@ -565,7 +565,7 @@ fn show_menu() {
                 let flags = MF_STRING.0 | if language == mode { MF_CHECKED.0 } else { 0 };
                 append(sub, flags, id, mode.label());
             }
-            append(menu, MF_POPUP.0, sub.0 as usize, "ভাষা / Language");
+            append(menu, MF_POPUP.0, sub.0 as usize, "Bhasha / Language");
         }
         if let Ok(sub) = CreatePopupMenu() {
             for (id, mode) in [
@@ -595,7 +595,7 @@ fn show_menu() {
             );
             append(sub, MF_SEPARATOR.0, 0, "");
             append(sub, MF_STRING.0, ID_CLEAR_HISTORY, "🗑 History মুছুন / Clear history");
-            append(menu, MF_POPUP.0, sub.0 as usize, "⚙ Settings / সেটিংস");
+            append(menu, MF_POPUP.0, sub.0 as usize, "⚙ Settings / Settings");
         }
         append(menu, MF_SEPARATOR.0, 0, "");
         append(menu, MF_STRING.0, ID_UPDATE_CHECK, "🔄 Update check");
@@ -726,7 +726,7 @@ fn handle_menu_command(id: usize) {
         ID_ABOUT => balloon(
             "KothaType",
             &format!(
-                "KothaType {} (Rust) — কথা বললেই type হবে\nDeveloper: {}\nCtrl+Alt+Space: বলুন, Ctrl+Alt+C: শেষটা কপি",
+                "KothaType {} (Rust) — Kotha bollei type hobe\nDeveloper: {}\nCtrl+Alt+Space: Bolun, Ctrl+Alt+C: Sheshta copy",
                 crate::VERSION,
                 crate::DEVELOPER
             ),
@@ -826,7 +826,7 @@ pub fn run() {
         if show {
             balloon(
                 "KothaType — by surjolive",
-                "Tray-তে আছি। Ctrl+Alt+Space চেপে বলুন, লেখা হয়ে যাবে। Right-click tray icon: Settings।",
+                "Tray-te achi. Ctrl+Alt+Space chepe bolun, lekha hoye jabe. Right-click tray icon: Settings.",
             );
         }
         if state().lock().unwrap().settings.auto_update {
